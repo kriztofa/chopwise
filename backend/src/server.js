@@ -11,8 +11,14 @@ server.listen(env.PORT, () => {
   console.log(`Chopwise API listening on http://localhost:${env.PORT} (${env.NODE_ENV}, payments: ${env.PAYMENT_MODE})`);
 });
 
+// Every 5 minutes: re-check unpaid orders with the payment provider and cancel ones left unpaid.
+const sweep = () => require('./services/payment.service').sweepStale().catch((e) => console.error('[payments] sweep failed', e.message));
+const sweeper = setInterval(sweep, 5 * 60_000);
+sweeper.unref();
+
 async function shutdown(signal) {
   console.log(`${signal} received, shutting down`);
+  clearInterval(sweeper);
   server.close(async () => {
     await prisma.$disconnect();
     process.exit(0);

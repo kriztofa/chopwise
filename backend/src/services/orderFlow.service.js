@@ -78,6 +78,10 @@ async function transition(orderId, to, actor, opts = {}) {
     await notify(updated.restaurant.ownerId, { type: 'ORDER_UPDATE', title: `New order ${updated.code}`, body: `${updated.restaurantName}: a new paid order is waiting for you to accept.`, data: { orderId, code: updated.code, status: to } });
     emit(`restaurant:${updated.restaurantId}`, 'order:new', event);
   }
+  // Money back straight away when a paid order is cancelled or rejected.
+  if (to === 'CANCELLED' || to === 'REJECTED') {
+    try { await require('./refund.service').processForOrder(orderId); } catch (e) { console.error('[refunds]', e.message); }
+  }
   // Phase 7 hook: when food is ready, start looking for a rider.
   if (to === 'READY_FOR_PICKUP') {
     try { await require('./dispatch.service').requestRider(orderId); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') console.error('[dispatch]', e.message); }

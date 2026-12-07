@@ -16,6 +16,8 @@ import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrdersPage from './pages/OrdersPage';
 import OrderDetailPage from './pages/OrderDetailPage';
+import PaymentCallbackPage from './pages/payments/PaymentCallbackPage';
+import TestCheckoutPage from './pages/payments/TestCheckoutPage';
 import VendorLayout from './pages/vendor/VendorLayout';
 import VendorOverviewPage from './pages/vendor/VendorOverviewPage';
 import VendorOrdersPage from './pages/vendor/VendorOrdersPage';
@@ -49,6 +51,8 @@ export default function App() {
           <Route path="checkout" element={<CheckoutPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="orders/:id" element={<OrderDetailPage />} />
+          <Route path="checkout/callback" element={<PaymentCallbackPage />} />
+          <Route path="pay/test/:reference" element={<TestCheckoutPage />} />
         </Route>
         <Route element={<ProtectedRoute roles={['VENDOR']} />}>
           <Route path="vendor" element={<VendorLayout />}>

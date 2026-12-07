@@ -5,7 +5,7 @@ vendors run their kitchens from a dashboard, riders deliver with live tracking, 
 
 **Stack:** React 19 + Vite + Tailwind CSS 4 · Node.js + Express 5 · PostgreSQL + Prisma 6 · JWT · Socket.IO · Paystack
 
-> Status: **Phase 4 of 9 complete** (setup, database, authentication, customer app, restaurant dashboard). See [PROGRESS.md](PROGRESS.md).
+> Status: **5 of 9 phases complete** (setup, database, authentication, customer app, restaurant dashboard, payments). See [PROGRESS.md](PROGRESS.md).
 
 ## Repository layout
 
@@ -82,6 +82,18 @@ Promo codes: `WELCOME10`, `FREEDELIVERY`, `CHOP500` (active), `DETTYDEC` (expire
 | `npm run db:reset` | drop, re-migrate and re-seed the dev database |
 | `npm --prefix backend run db:studio` | browse the database in Prisma Studio |
 | `npm run build` | production build of the web app into `frontend/dist` |
+
+## Payments
+
+Out of the box `PAYMENT_MODE=test`: checkout opens a clearly labelled **test payment page** where you approve, decline or abandon the payment. No money moves and Paystack isn't called, but the server still verifies the result before marking anything paid.
+
+To use real Paystack checkout (test keys recommended in development):
+
+1. Copy your keys from Paystack Dashboard → Settings → API Keys & Webhooks into `backend/.env`: `PAYMENT_MODE=paystack`, `PAYSTACK_SECRET_KEY=sk_test_...`, `PAYSTACK_PUBLIC_KEY=pk_test_...`.
+2. Set the webhook URL to `https://<your-api>/api/v1/payments/webhook/paystack`. Locally, expose port 4000 with a tunnel (cloudflared, ngrok) for webhooks; without it, payments are confirmed when the customer returns to `/checkout/callback`.
+3. Restart the API. Paystack's test cards are listed at https://paystack.com/docs/payments/test-payments/.
+
+Unpaid orders are cancelled after 30 minutes. Cancelled or rejected paid orders are refunded through the provider automatically.
 
 ## Production
 

@@ -2,7 +2,7 @@
 
 Running record of what's done, what's next and what's outstanding. Updated at the end of every phase.
 
-Last updated: 2026-12-08 (end of Phase 4)
+Last updated: 2026-12-08 (end of Phase 8, done ahead of 5–7)
 
 ## Phase overview
 
@@ -12,10 +12,10 @@ Last updated: 2026-12-08 (end of Phase 4)
 | 2 | Authentication and user management | ✅ Done |
 | 3 | Customer-facing application | ✅ Done |
 | 4 | Restaurant / vendor dashboard | ✅ Done |
-| 5 | Rider application | Not started |
+| 5 | Rider application | ⏳ Next (with 7) |
 | 6 | Administrator dashboard | Not started |
 | 7 | Order processing and real-time tracking | Not started |
-| 8 | Payment integration (Paystack) | ⏳ Next (brought forward so orders can be tested end to end) |
+| 8 | Payment integration (Paystack) | ✅ Done (brought forward so orders can be tested end to end) |
 | 9 | Testing, security and deployment preparation | Not started |
 
 ## Completed
@@ -74,9 +74,21 @@ Verified in a browser: category and open-now filters, dish search, adding while 
 
 Verified in a browser as Ofada Junction: add a dish with a photo, toggle availability, delete it; pause and resume orders; save hours and details; reports charts and tooltips; orders tabs. No console errors.
 
-## Next up (Phase 8, brought forward)
-- Paystack initialize/verify, signed webhook, and a clearly labelled test-mode payment page for development. Paid orders then reach restaurants, so the whole flow can be tried end to end.
-- After that: Phases 5 and 7 (riders, dispatch, live tracking), then Phase 6 (admin), then Phase 9.
+### Phase 8: payments (done before 5–7)
+- Provider interface (`backend/src/payments`) with two implementations: **Paystack** (initialize, verify, refund, webhook signature) and a **TEST gateway** for development. The mode comes from `PAYMENT_MODE`; test mode is refused in production.
+- Checkout now goes straight to payment. The test gateway is a clearly labelled page where you approve, decline or abandon; the server then verifies the result exactly as it does for Paystack. Paystack returns customers to `/checkout/callback`, which shows what the server verified (and keeps checking for slow bank transfers).
+- Orders become PAID only after server-side verification with matching amount, currency and reference. The webhook needs a valid HMAC-SHA512 signature and is re-verified through Paystack's API. All paths are idempotent, so webhook + callback + sweeper can't double-count.
+- Failed payments: order shows "Payment failed" with "Try again" (new reference). Unpaid orders are cancelled after 30 minutes by a 5-minute sweeper, which first re-checks the provider in case a webhook was missed.
+- Refunds: cancelling or rejecting a paid order, or a payment that lands after cancellation, refunds automatically through the provider. Ledger entries: `CUSTOMER_PAYMENT` on payment, `CUSTOMER_REFUND` on refund. Customers get notifications for both.
+- Data: new table `test_gateway_charges` (migration `payments`), used only in test mode.
+- Tests: 8 new payment tests (initialize and reuse, ownership, decline then retry, idempotent verify, amount mismatch, refund on reject, paid-after-cancel, sweeper, webhook signature). 39 of 39 pass.
+
+Verified in a browser: Ada places an order at Wrap District → test checkout → decline → "Try again" → approve → "Payment confirmed" → Wrap District sees it in Incoming, accepts → Ada's order page updates live to "Accepted". No console errors.
+
+## Next up (Phases 5 and 7)
+- Rider app: online/offline, location sharing, delivery offers (accept/reject), pickup and delivery steps, handover code, earnings.
+- Dispatch when food is ready, live map tracking for customers, and the delivery ledger rows (vendor earning, rider earning, commission).
+- Then Phase 6 (admin) and Phase 9 (hardening and deployment).
 
 ## Outstanding issues / notes
 - **Sample images:** seed data hot-links Unsplash photos. The build sandbox can't reach Unsplash, so they were not visually verified here; the UI falls back to a branded placeholder if one fails. Restaurants will upload their own images in Phase 4.
@@ -84,6 +96,6 @@ Verified in a browser as Ofada Junction: add a dish with a photo, toggle availab
 - **Rate limits** are stored in memory per server. With more than one API instance they should move to Redis (Phase 9).
 - **Distance** uses straight-line (Haversine) km. A routing API can replace it later behind `utils/geo.js`.
 - **Maps:** plan is Leaflet + OpenStreetMap tiles (no key). Production use of OSM tiles has usage limits; a commercial tile provider may be needed at scale.
-- **Paystack:** needs your test keys (`sk_test_...`) in Phase 8; until then the TEST provider is used, and it is blocked in production.
+- **Paystack:** works with your keys (see README → Payments). Not yet exercised against the live Paystack API from here, because the build sandbox has no Paystack keys; the test gateway covers the same flow. Webhooks need a public URL (tunnel locally).
 - **npm audit** reports a few dependency advisories (6 backend, 3 frontend); review and update in Phase 9.
 - **Brand name** "Chopwise" is a working name and easy to change.

@@ -143,6 +143,27 @@ Every route is scoped to the signed-in vendor's own restaurant; ids from another
 
 Socket.IO: vendors join `restaurant:<id>` and receive `order:new` when an order is paid and `order:status` on every change.
 
+## Phase 8: payments (`/payments`)
+
+The amount is always the order's `total` from the database. An order becomes `PAID` only after the server verifies the payment with the provider (Paystack `GET /transaction/verify/:reference`, or the test gateway in test mode) and the amount, currency and reference match.
+
+| Method & path | Who | Body / notes |
+| --- | --- | --- |
+| `GET /payments/config` | anyone | `{ mode: "test" \| "paystack" }` |
+| `POST /payments/initialize` | customer | `{ orderId }` → `{ reference, authorizationUrl, testMode }`. Order must be `PENDING_PAYMENT` or `PAYMENT_FAILED` (else 409). An open link from the last 20 minutes is reused |
+| `GET /payments/verify/:reference` | customer (own) | Verifies with the provider, applies the result idempotently → `{ payment, order }`. Used by `/checkout/callback` |
+| `POST /payments/webhook/paystack` | Paystack | Requires a valid `x-paystack-signature` (HMAC-SHA512 of the raw body with the secret key), else 401. `charge.success` is re-verified through the API before applying; `refund.*` events update refunds. 404 in test mode |
+| `GET /payments/test/:reference` | customer (own) | Test gateway only (`PAYMENT_MODE=test`, else 404): charge details |
+| `POST /payments/test/:reference/complete` | customer (own) | Test gateway only: `{ outcome: "success" \| "failed" \| "abandoned" }`, then runs the same verification. 409 if already completed |
+
+Outcomes:
+- **Success:** payment `SUCCESS`, ledger `CUSTOMER_PAYMENT` credit, order → `PAID` (restaurant gets `order:new`). Re-verifying changes nothing.
+- **Declined:** payment `FAILED`, order → `PAYMENT_FAILED` (the customer can retry with a new reference).
+- **Amount mismatch:** payment `FAILED` ("held for review"), order untouched, logged.
+- **Paid after cancellation / duplicate payment:** recorded, then refunded automatically.
+- **Cancelled or rejected after payment:** a refund is created and sent to the provider. When processed: refund `PROCESSED`, ledger `CUSTOMER_REFUND` debit, payment and order `REFUNDED`, customer notified.
+- **Never paid:** every 5 minutes the server re-checks open payments and cancels orders unpaid after 30 minutes.
+
 ## Planned (documented as each phase lands)
 
 | Phase | Group | Endpoints |
@@ -150,4 +171,3 @@ Socket.IO: vendors join `restaurant:<id>` and receive `order:new` when an order 
 | 7 | `/orders` | live status over Socket.IO, vendor/rider-driven transitions, delivery exceptions |
 | 5 | `/rider` | onboarding, online/offline, location, offers accept/reject, active delivery, status, confirm, earnings |
 | 6 | `/admin` | stats, users, restaurants approve/suspend, riders, categories, promotions, fee config, payments, reports, complaints |
-| 8 | `/payments` | initialize, verify, Paystack webhook, refunds |

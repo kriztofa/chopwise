@@ -50,6 +50,8 @@ async function cleanup(server) {
       const orderIds = orders.map((o) => o.id);
       await prisma.transaction.deleteMany({ where: { OR: [{ orderId: { in: orderIds } }, { userId: { in: ids } }] } });
       await prisma.refund.deleteMany({ where: { payment: { orderId: { in: orderIds } } } });
+      const refs = (await prisma.payment.findMany({ where: { orderId: { in: orderIds } }, select: { reference: true } })).map((p) => p.reference);
+      await prisma.testGatewayCharge.deleteMany({ where: { reference: { in: refs } } });
       await prisma.payment.deleteMany({ where: { orderId: { in: orderIds } } });
       await prisma.complaint.deleteMany({ where: { OR: [{ orderId: { in: orderIds } }, { raisedById: { in: ids } }] } });
       await prisma.order.deleteMany({ where: { id: { in: orderIds } } });

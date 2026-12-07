@@ -786,3 +786,20 @@ model Complaint {
   @@index([status, createdAt])
   @@map("complaints")
 }
+
+/// Development-only stand-in for the payment gateway (PAYMENT_MODE=test).
+/// The test checkout page records the outcome here; the TEST provider's
+/// verify() reads it back, exactly as Paystack's verify endpoint would.
+/// Never used when PAYMENT_MODE=paystack, and the server refuses test mode in production.
+model TestGatewayCharge {
+  reference String   @id @db.VarChar(100)
+  amount    Int // kobo
+  status    String   @default("pending") @db.VarChar(20) // pending | success | failed | abandoned
+  channel   String?  @db.VarChar(40)
+  paidAt    DateTime? @map("paid_at")
+  refunded  Int      @default(0) // kobo refunded so far
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("test_gateway_charges")
+}

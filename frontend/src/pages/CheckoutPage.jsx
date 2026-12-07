@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, CreditCard, MapPin, Plus, Tag } from 'lucide-react';
+import { startPayment } from '../features/payments/startPayment';
 import { api } from '../lib/api';
-import { Alert, Button, Card, EmptyState, ErrorState, Skeleton } from '../components/ui';
+import { Alert, Button, Card, EmptyState, ErrorState, Skeleton, Spinner } from '../components/ui';
 import { AddressForm } from './account/AddressesSection';
 import { cn, formatNaira } from '../lib/format';
 
@@ -39,14 +40,16 @@ export default function CheckoutPage() {
 
   const place = useMutation({
     mutationFn: async () => (await api.post('/orders', { addressId, paymentMethod, ...(promoCode && quote.data?.promo?.valid ? { promoCode } : {}), ...(instructions.trim() ? { specialInstructions: instructions.trim() } : {}) })).data.data,
-    onSuccess: (order) => {
+    onSuccess: async (order) => {
       qc.invalidateQueries({ queryKey: ['cart'] });
       qc.invalidateQueries({ queryKey: ['orders'] });
-      navigate(`/orders/${order.id}?placed=1`, { replace: true });
+      // Straight on to payment. If the payment page can't be opened, the order page offers "Pay" again.
+      try { await startPayment(order.id); } catch { navigate(`/orders/${order.id}?placed=1`, { replace: true }); }
     },
     onError: () => quote.refetch(),
   });
 
+  if (place.isSuccess) return <Spinner label="Opening secure payment" />;
   if (addresses.isLoading || quote.isLoading) return <div className="container-page grid gap-6 py-10 lg:grid-cols-[1fr_380px]"><Skeleton className="h-96" /><Skeleton className="h-72" /></div>;
   if (addresses.isError || quote.isError) return <div className="container-page py-10"><ErrorState error={addresses.error || quote.error} onRetry={() => { addresses.refetch(); quote.refetch(); }} /></div>;
 
@@ -128,7 +131,7 @@ export default function CheckoutPage() {
           {q.issues.map((i) => <Alert key={i.code}>{i.message}</Alert>)}
           {place.error && <Alert>{place.error.message}</Alert>}
           <Button size="lg" className="w-full" disabled={!q.canCheckout || quote.isFetching} loading={place.isPending} onClick={() => place.mutate()}>
-            {p ? `Place order · ${formatNaira(p.total)}` : 'Place order'}
+            {p ? `Place order and pay · ${formatNaira(p.total)}` : 'Place order'}
           </Button>
         </div>
       </div>

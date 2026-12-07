@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { Alert, Badge, Button, Card, ErrorState, Modal, Skeleton } from '../components/ui';
 import { STATUS, STEPS } from '../features/orders/status';
 import { useReorder } from '../features/orders/useReorder';
+import PayNowCard from '../features/payments/PayNowCard';
 import { useToast } from '../context/ToastContext';
 import { cn, formatNaira } from '../lib/format';
 
@@ -68,12 +69,13 @@ export default function OrderDetailPage() {
   if (q.isError) return <div className="container-page py-10"><ErrorState title={q.error.status === 404 ? 'Order not found' : 'Couldn’t load order'} error={q.error} onRetry={q.error.status === 404 ? undefined : q.refetch} /></div>;
   const o = q.data;
   const reached = new Map(o.statusHistory.map((h) => [h.status, h.createdAt]));
-  const ended = ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED'].includes(o.status);
+  const ended = ['CANCELLED', 'REJECTED'].includes(o.status);
+  const payable = ['PENDING_PAYMENT', 'PAYMENT_FAILED'].includes(o.status);
 
   return (
     <div className="container-page py-10">
       <Link to="/orders" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-600 hover:text-ink-900"><ArrowLeft className="h-4 w-4" />All orders</Link>
-      {params.get('placed') && o.status === 'PENDING_PAYMENT' && <Alert tone="success" className="mt-4">Order {o.code} placed! Complete payment so {o.restaurantName} can start cooking.</Alert>}
+      {params.get('placed') && o.status === 'PENDING_PAYMENT' && <Alert tone="success" className="mt-4">Order {o.code} placed! Pay below so {o.restaurantName} can start cooking.</Alert>}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <h1 className="text-3xl font-extrabold tracking-tight">{o.restaurantName}</h1>
@@ -83,18 +85,15 @@ export default function OrderDetailPage() {
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
-          {o.status === 'PENDING_PAYMENT' && (
-            <Alert tone="info">
-              <strong>Waiting for payment of {formatNaira(o.total)}.</strong> Online payment with Paystack is the next part of the build (Phase 8). Until then, orders stay at this step, and you can cancel them below.
-            </Alert>
-          )}
+          {payable && <PayNowCard order={o} />}
           <Card className="p-6">
             <h2 className="text-lg font-bold">Order progress</h2>
             {ended ? (
               <div className="mt-4 flex gap-3 rounded-xl bg-red-50 p-4 text-red-800">
                 <XCircle className="h-5 w-5 shrink-0" />
                 <div><p className="font-semibold">{STATUS[o.status].label}{o.cancelledAt && ` at ${time(o.cancelledAt)}`}</p>{o.cancelReason && <p className="text-sm">{o.cancelReason}</p>}
-                  {o.payment?.status === 'SUCCESS' && <p className="mt-1 text-sm">A refund of {formatNaira(o.total)} has been requested.</p>}</div>
+                  {o.paymentStatus === 'REFUNDED' && <p className="mt-1 text-sm">{formatNaira(o.total)} has been refunded to your payment method. Banks can take a few working days to show it.</p>}
+                  {o.paymentStatus === 'SUCCESS' && <p className="mt-1 text-sm">A refund of {formatNaira(o.total)} is being processed.</p>}</div>
               </div>
             ) : (
               <ol className="mt-5">
@@ -151,7 +150,7 @@ export default function OrderDetailPage() {
               <div className="flex justify-between"><span className="text-ink-600">Service fee</span><span>{formatNaira(o.serviceFee)}</span></div>
               {o.discount > 0 && <div className="flex justify-between text-leaf-500"><span>Discount{o.promotion && ` (${o.promotion.code})`}</span><span>−{formatNaira(o.discount)}</span></div>}
               <div className="flex justify-between border-t border-ink-100 pt-2 text-base font-extrabold"><span>Total</span><span>{formatNaira(o.total)}</span></div>
-              <p className="pt-1 text-xs text-ink-500">{o.paymentMethod === 'CARD' ? 'Card' : 'Bank transfer'} · {o.paymentStatus.toLowerCase().replace('_', ' ')}</p>
+              <p className="pt-1 text-xs text-ink-500">{({ SUCCESS: 'Paid', REFUNDED: 'Refunded', PARTIALLY_REFUNDED: 'Partly refunded', FAILED: 'Payment failed' }[o.paymentStatus] ?? 'Not paid yet')} · {o.paymentMethod === 'CARD' ? 'card' : 'bank transfer'}</p>
             </div>
           </Card>
           <Card className="space-y-2 p-6 text-sm">

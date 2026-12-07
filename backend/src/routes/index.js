@@ -6,7 +6,8 @@ router.use('/me', require('./account.routes'));
 router.use('/cart', require('./cart.routes'));
 router.use('/orders', require('./order.routes'));
 router.use('/vendor', require('./vendor.routes'));
+router.use('/payments', require('./payment.routes'));
 router.use('/', require('./catalog.routes'));
-// Next phases: '/rider' (5), '/admin' (6), '/payments' (8)
+// Next phases: '/rider' (5), '/admin' (6)
 
 module.exports = router;
