@@ -2,7 +2,7 @@
 
 Running record of what's done, what's next and what's outstanding. Updated at the end of every phase.
 
-Last updated: 2026-12-08 (end of Phase 8, done ahead of 5–7)
+Last updated: 2026-12-08 (end of Phases 5 and 7)
 
 ## Phase overview
 
@@ -12,9 +12,9 @@ Last updated: 2026-12-08 (end of Phase 8, done ahead of 5–7)
 | 2 | Authentication and user management | ✅ Done |
 | 3 | Customer-facing application | ✅ Done |
 | 4 | Restaurant / vendor dashboard | ✅ Done |
-| 5 | Rider application | ⏳ Next (with 7) |
-| 6 | Administrator dashboard | Not started |
-| 7 | Order processing and real-time tracking | Not started |
+| 5 | Rider application | ✅ Done |
+| 6 | Administrator dashboard | ⏳ Next |
+| 7 | Order processing and real-time tracking | ✅ Done |
 | 8 | Payment integration (Paystack) | ✅ Done (brought forward so orders can be tested end to end) |
 | 9 | Testing, security and deployment preparation | Not started |
 
@@ -85,10 +85,21 @@ Verified in a browser as Ofada Junction: add a dish with a photo, toggle availab
 
 Verified in a browser: Ada places an order at Wrap District → test checkout → decline → "Try again" → approve → "Payment confirmed" → Wrap District sees it in Incoming, accepts → Ada's order page updates live to "Accepted". No console errors.
 
-## Next up (Phases 5 and 7)
-- Rider app: online/offline, location sharing, delivery offers (accept/reject), pickup and delivery steps, handover code, earnings.
-- Dispatch when food is ready, live map tracking for customers, and the delivery ledger rows (vendor earning, rider earning, commission).
-- Then Phase 6 (admin) and Phase 9 (hardening and deployment).
+### Phases 5 and 7: rider app, dispatch and live tracking
+- Rider app at `/rider`: go online/offline (needs location; approved riders only), live delivery requests with a sound and a 60-second countdown, accept or decline, current delivery with map, pickup and drop-off details, call buttons, "picked up" → "start trip" → handover code → delivered, and "I can't make this delivery" before pickup. Past deliveries and an earnings page (7/30/90 days, daily chart, payouts, rating).
+- While online, the app reports the phone's GPS every ~10 seconds. During a delivery the position is stored as a route and pushed live to the customer.
+- Dispatch: when food is ready, offers go to the 3 nearest free, approved, recently-seen riders within 10 km; first to accept wins (guarded in one transaction). A loop every 20 s expires offers and re-offers; riders who declined aren't asked again; quiet riders go offline after 15 minutes.
+- Customer order page: live map (OpenStreetMap via Leaflet) with restaurant, home, rider and route, updating over Socket.IO; handover code shown once a rider is on the way. Location is only shared while the delivery is active, and only with people on the order (checked when joining the socket room).
+- Delivery completion needs the customer's code (5 wrong tries lock it for 10 minutes) and writes the ledger: platform commission, vendor earning, rider earning.
+- Privacy: riders see the customer's first name only until they accept; full name and phone only while the job is theirs.
+- **Development only:** a clearly labelled "Test location" panel on the rider home lets you place the rider in a Lagos/Abuja area or step toward the next stop, for testing on a computer whose GPS isn't in Lagos. It uses the normal location endpoint and doesn't exist in production builds.
+- Tests: 4 new rider/dispatch tests (approval and location rules, full delivery with first-accept-wins, wrong code, ledger and earnings, tracking privacy, decline and hand-back, offer expiry). 43 of 43 pass.
+
+Verified in a browser with three accounts at once: Musa goes online (browser GPS) → Ada orders and pays → Wrap District accepts, prepares, marks ready → Musa gets the request, accepts, picks up, starts the trip and moves → Ada's map shows him moving → Musa enters Ada's code → delivered, earnings updated. No console errors. (Map tiles can't load in the build sandbox; they load normally on your machine.)
+
+## Next up (Phase 6)
+- Admin dashboard: platform stats, users, approve/suspend restaurants and riders, categories, promotions, delivery fee settings, payments and refunds, revenue reports, complaints.
+- Then Phase 9: security pass, npm audit, more tests, deployment guide.
 
 ## Outstanding issues / notes
 - **Sample images:** seed data hot-links Unsplash photos. The build sandbox can't reach Unsplash, so they were not visually verified here; the UI falls back to a branded placeholder if one fails. Restaurants will upload their own images in Phase 4.

@@ -15,10 +15,14 @@ server.listen(env.PORT, () => {
 const sweep = () => require('./services/payment.service').sweepStale().catch((e) => console.error('[payments] sweep failed', e.message));
 const sweeper = setInterval(sweep, 5 * 60_000);
 sweeper.unref();
+// Every 20 seconds: expire unanswered delivery offers and offer waiting deliveries to riders again.
+const dispatcher = setInterval(() => require('./services/dispatch.service').tick().catch((e) => console.error('[dispatch] tick failed', e.message)), 20_000);
+dispatcher.unref();
 
 async function shutdown(signal) {
   console.log(`${signal} received, shutting down`);
   clearInterval(sweeper);
+  clearInterval(dispatcher);
   server.close(async () => {
     await prisma.$disconnect();
     process.exit(0);

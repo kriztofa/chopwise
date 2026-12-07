@@ -5,7 +5,7 @@ vendors run their kitchens from a dashboard, riders deliver with live tracking, 
 
 **Stack:** React 19 + Vite + Tailwind CSS 4 · Node.js + Express 5 · PostgreSQL + Prisma 6 · JWT · Socket.IO · Paystack
 
-> Status: **5 of 9 phases complete** (setup, database, authentication, customer app, restaurant dashboard, payments). See [PROGRESS.md](PROGRESS.md).
+> Status: **7 of 9 phases complete** (setup, database, authentication, customer app, restaurant dashboard, payments, riders and live tracking). Admin dashboard and hardening are next. See [PROGRESS.md](PROGRESS.md).
 
 ## Repository layout
 
@@ -94,6 +94,14 @@ To use real Paystack checkout (test keys recommended in development):
 3. Restart the API. Paystack's test cards are listed at https://paystack.com/docs/payments/test-payments/.
 
 Unpaid orders are cancelled after 30 minutes. Cancelled or rejected paid orders are refunded through the provider automatically.
+
+## Trying a delivery end to end
+
+Open three browser windows (or one normal and two private windows):
+1. **Rider** `musa.rider@chopwise.test` → Rider home → **Go online** (allow location). If your computer isn't in Lagos, use **Test location** (development only) and pick Yaba.
+2. **Customer** `ada@chopwise.test` → order from Wrap District → pay on the test payment page.
+3. **Restaurant** `wrap-district@chopwise.test` → Orders → Accept → Start preparing → Ready for pickup.
+4. Musa gets the request → Accept → picked up → start trip → enter the code shown on Ada's order page.
 
 ## Production
 

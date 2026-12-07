@@ -164,10 +164,37 @@ Outcomes:
 - **Cancelled or rejected after payment:** a refund is created and sent to the provider. When processed: refund `PROCESSED`, ledger `CUSTOMER_REFUND` debit, payment and order `REFUNDED`, customer notified.
 - **Never paid:** every 5 minutes the server re-checks open payments and cancels orders unpaid after 30 minutes.
 
+## Phases 5 and 7: riders, dispatch and live tracking
+
+### Rider (`/rider`, RIDER role)
+| Method & path | Body / notes |
+| --- | --- |
+| `GET /rider/me` | Profile, online state, `activeDelivery`, live `offers` (with `pickupKm`), today's earnings |
+| `PATCH /rider/me` | `{ vehicleType?, plateNumber? }` |
+| `PUT /rider/me/online` | `{ isOnline, latitude?, longitude? }`. Approved riders only (403 otherwise). Going online needs a location; going offline is refused (409) during a delivery |
+| `POST /rider/me/location` | `{ latitude, longitude }` GPS ping (~every 10 s from the app). During a delivery it stores a breadcrumb (at most one per 8 s) and emits `delivery:location` to `order:<id>` |
+| `GET /rider/offers` | Live offers |
+| `POST /rider/offers/:id/accept` · `/reject` | Accept is first-come: 409 if another rider got it, the offer expired, or you're already on a delivery |
+| `GET /rider/deliveries?scope=active\|history&page=` | Customer phone is shown only while the delivery is yours and active |
+| `GET /rider/deliveries/:id` | |
+| `POST /rider/deliveries/:id/pickup` | ASSIGNED → PICKED_UP (order PICKED_UP) |
+| `POST /rider/deliveries/:id/start` | PICKED_UP → IN_TRANSIT (order OUT_FOR_DELIVERY) |
+| `POST /rider/deliveries/:id/deliver` | `{ code }` the customer's 4-digit handover code. Wrong code 422; 5 wrong codes lock it for 10 minutes (429). On success: order DELIVERED and ledger rows `PLATFORM_COMMISSION`, `VENDOR_EARNING`, `RIDER_EARNING` |
+| `POST /rider/deliveries/:id/release` | `{ reason? }` before pickup only: hands the job back; order returns to READY_FOR_PICKUP and is offered to other riders |
+| `GET /rider/earnings?days=7\|30\|90` | Totals, today, daily series, recent payouts, rating (from the ledger) |
+
+### Dispatch
+When the restaurant marks an order ready, offers go to the 3 nearest free riders who are approved, online, seen in the last 10 minutes and within 10 km of the restaurant. Each offer lasts 60 seconds. A background loop (every 20 s) expires old offers and re-offers waiting deliveries; riders who declined aren't asked again. Riders with no location update for 15 minutes are set offline.
+
+### Customer tracking
+| Method & path | Notes |
+| --- | --- |
+| `GET /orders/:id/tracking` | Restaurant and drop-off points; the rider's latest position and route only while the order is RIDER_ASSIGNED, PICKED_UP or OUT_FOR_DELIVERY |
+
+Socket.IO: emit `order:join` `{ orderId }` (customer, restaurant, assigned rider or admin only) to receive `delivery:location` and `order:status` for that order. Riders receive `delivery:offer` in `rider:<id>`.
+
 ## Planned (documented as each phase lands)
 
 | Phase | Group | Endpoints |
 | --- | --- | --- |
-| 7 | `/orders` | live status over Socket.IO, vendor/rider-driven transitions, delivery exceptions |
-| 5 | `/rider` | onboarding, online/offline, location, offers accept/reject, active delivery, status, confirm, earnings |
 | 6 | `/admin` | stats, users, restaurants approve/suspend, riders, categories, promotions, fee config, payments, reports, complaints |

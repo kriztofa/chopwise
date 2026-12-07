@@ -7,6 +7,7 @@ import { Alert, Badge, Button, Card, ErrorState, Modal, Skeleton } from '../comp
 import { STATUS, STEPS } from '../features/orders/status';
 import { useReorder } from '../features/orders/useReorder';
 import PayNowCard from '../features/payments/PayNowCard';
+import LiveTracking from '../features/orders/LiveTracking';
 import { useToast } from '../context/ToastContext';
 import { cn, formatNaira } from '../lib/format';
 
@@ -86,6 +87,7 @@ export default function OrderDetailPage() {
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           {payable && <PayNowCard order={o} />}
+          <LiveTracking order={o} />
           <Card className="p-6">
             <h2 className="text-lg font-bold">Order progress</h2>
             {ended ? (

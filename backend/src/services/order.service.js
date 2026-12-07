@@ -190,4 +190,35 @@ async function reviewOrder(customer, id, { restaurantRating, riderRating, commen
   return getOrder(customer.id, id);
 }
 
-module.exports = { checkout, listOrders, getOrder, cancelOrder, reorder, reviewOrder };
+
+/**
+ * Live tracking for the customer's own order: restaurant, drop-off, and the
+ * rider's latest reported position and route while the delivery is active.
+ * Nothing about the rider's location is shared before they take the job or after delivery.
+ */
+async function tracking(customerId, id) {
+  const o = await prisma.order.findFirst({
+    where: { id, customerId },
+    select: {
+      id: true, status: true, restaurantName: true, deliveryAddress: true, deliveryLatitude: true, deliveryLongitude: true,
+      restaurant: { select: { latitude: true, longitude: true } },
+      delivery: { select: { id: true, status: true, rider: { select: { vehicleType: true, currentLat: true, currentLng: true, lastSeenAt: true, user: { select: { firstName: true } } } } } },
+    },
+  });
+  if (!o) throw ApiError.notFound('Order not found');
+  const live = ['RIDER_ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY'].includes(o.status) && o.delivery?.rider;
+  const path = live ? await prisma.deliveryLocation.findMany({ where: { deliveryId: o.delivery.id }, orderBy: { recordedAt: 'asc' }, take: 500, select: { latitude: true, longitude: true, recordedAt: true } }) : [];
+  const r = live ? o.delivery.rider : null;
+  return {
+    orderId: o.id, status: o.status,
+    restaurant: { name: o.restaurantName, latitude: Number(o.restaurant.latitude), longitude: Number(o.restaurant.longitude) },
+    dropoff: { address: o.deliveryAddress, latitude: Number(o.deliveryLatitude), longitude: Number(o.deliveryLongitude) },
+    rider: r && {
+      firstName: r.user.firstName, vehicleType: r.vehicleType, lastSeenAt: r.lastSeenAt,
+      latitude: r.currentLat == null ? null : Number(r.currentLat), longitude: r.currentLng == null ? null : Number(r.currentLng),
+    },
+    path: path.map((p) => ({ latitude: Number(p.latitude), longitude: Number(p.longitude), at: p.recordedAt })),
+  };
+}
+
+module.exports = { tracking, checkout, listOrders, getOrder, cancelOrder, reorder, reviewOrder };

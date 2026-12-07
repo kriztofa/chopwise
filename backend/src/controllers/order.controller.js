@@ -7,3 +7,4 @@ exports.get = async (req, res) => res.json({ data: await orders.getOrder(req.use
 exports.cancel = async (req, res) => res.json({ data: await orders.cancelOrder(customer(req), req.params.id, req.body) });
 exports.reorder = async (req, res) => res.json({ data: await orders.reorder(customer(req), req.params.id) });
 exports.review = async (req, res) => res.status(201).json({ data: await orders.reviewOrder(customer(req), req.params.id, req.body) });
+exports.tracking = async (req, res) => res.json({ data: await orders.tracking(req.user.customer.id, req.params.id) });

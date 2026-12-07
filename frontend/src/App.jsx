@@ -18,6 +18,10 @@ import OrdersPage from './pages/OrdersPage';
 import OrderDetailPage from './pages/OrderDetailPage';
 import PaymentCallbackPage from './pages/payments/PaymentCallbackPage';
 import TestCheckoutPage from './pages/payments/TestCheckoutPage';
+import RiderLayout from './pages/rider/RiderLayout';
+import RiderHomePage from './pages/rider/RiderHomePage';
+import RiderDeliveriesPage from './pages/rider/RiderDeliveriesPage';
+import RiderEarningsPage from './pages/rider/RiderEarningsPage';
 import VendorLayout from './pages/vendor/VendorLayout';
 import VendorOverviewPage from './pages/vendor/VendorOverviewPage';
 import VendorOrdersPage from './pages/vendor/VendorOrdersPage';
@@ -64,7 +68,11 @@ export default function App() {
           </Route>
         </Route>
         <Route element={<ProtectedRoute roles={['RIDER']} />}>
-          <Route path="rider" element={<RoleHomePage role="RIDER" />} />
+          <Route path="rider" element={<RiderLayout />}>
+            <Route index element={<RiderHomePage />} />
+            <Route path="deliveries" element={<RiderDeliveriesPage />} />
+            <Route path="earnings" element={<RiderEarningsPage />} />
+          </Route>
         </Route>
         <Route element={<ProtectedRoute roles={['ADMIN']} />}>
           <Route path="admin" element={<RoleHomePage role="ADMIN" />} />
