@@ -48,4 +48,5 @@ Verified: migration applies cleanly, seed passes every DB constraint, API endpoi
 - **Distance** uses straight-line (Haversine) km. A routing API can replace it later behind `utils/geo.js`.
 - **Maps:** plan is Leaflet + OpenStreetMap tiles (no key). Production use of OSM tiles has usage limits; a commercial tile provider may be needed at scale.
 - **Paystack:** needs your test keys (`sk_test_...`) in Phase 8; until then the TEST provider is used, and it is blocked in production.
+- **npm audit** reports a few dependency advisories (6 backend, 3 frontend); review and update in Phase 9.
 - **Brand name** "Chopwise" is a working name and easy to change.
