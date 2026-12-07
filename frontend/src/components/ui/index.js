@@ -8,3 +8,6 @@ export { default as EmptyState } from './EmptyState';
 export { default as ErrorState } from './ErrorState';
 export { default as SmartImage } from './SmartImage';
 export { default as Rating } from './Rating';
+export { default as Select } from './Select';
+export { default as Alert } from './Alert';
+export { default as PasswordInput } from './PasswordInput';

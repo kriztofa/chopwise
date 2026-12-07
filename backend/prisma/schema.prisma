@@ -193,6 +193,7 @@ model RefreshToken {
   userAgent String?   @map("user_agent")
   expiresAt DateTime  @map("expires_at")
   revokedAt DateTime? @map("revoked_at")
+  rotated   Boolean   @default(false) // true when revoked because it was exchanged for a new token
   createdAt DateTime  @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

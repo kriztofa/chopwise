@@ -1,5 +1,7 @@
 const { rateLimit } = require('express-rate-limit');
 
+// Tests hit auth endpoints many times; limits are skipped only when NODE_ENV=test.
+const skip = () => process.env.NODE_ENV === 'test';
 const json = (message) => ({ error: { code: 'RATE_LIMITED', message } });
 
 // General API limit per IP.
@@ -8,6 +10,7 @@ const apiLimiter = rateLimit({
   limit: 600,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
+  skip,
   message: json('Too many requests, please slow down.'),
 });
 
@@ -17,6 +20,7 @@ const authLimiter = rateLimit({
   limit: 20,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
+  skip,
   message: json('Too many attempts. Try again in a few minutes.'),
 });
 

@@ -5,7 +5,7 @@ vendors run their kitchens from a dashboard, riders deliver with live tracking, 
 
 **Stack:** React 19 + Vite + Tailwind CSS 4 · Node.js + Express 5 · PostgreSQL + Prisma 6 · JWT · Socket.IO · Paystack
 
-> Status: **Phase 1 of 9 complete** (setup, architecture, database). See [PROGRESS.md](PROGRESS.md).
+> Status: **Phase 2 of 9 complete** (setup, database, authentication). See [PROGRESS.md](PROGRESS.md).
 
 ## Repository layout
 
@@ -78,7 +78,7 @@ Promo codes: `WELCOME10`, `FREEDELIVERY`, `CHOP500` (active), `DETTYDEC` (expire
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | API + web with reload |
-| `npm test` | backend tests |
+| `npm test` | backend tests (needs the database running; creates and removes its own test users) |
 | `npm run db:reset` | drop, re-migrate and re-seed the dev database |
 | `npm --prefix backend run db:studio` | browse the database in Prisma Studio |
 | `npm run build` | production build of the web app into `frontend/dist` |
