@@ -37,15 +37,30 @@ async function start() {
 function track(email) { createdEmails.add(email); return email; }
 
 async function cleanup(server) {
-  const emails = [...createdEmails];
-  if (emails.length) {
-    const users = await prisma.user.findMany({ where: { email: { in: emails } }, select: { id: true } });
-    const ids = users.map((u) => u.id);
-    await prisma.restaurant.deleteMany({ where: { ownerId: { in: ids } } });
-    await prisma.user.deleteMany({ where: { id: { in: ids } } });
+  try {
+    const emails = [...createdEmails];
+    if (emails.length) {
+      const users = await prisma.user.findMany({ where: { email: { in: emails } }, select: { id: true } });
+      const ids = users.map((u) => u.id);
+      // Orders touching test users (as customer, vendor or rider), then their money rows.
+      const orders = await prisma.order.findMany({
+        where: { OR: [{ customer: { userId: { in: ids } } }, { restaurant: { ownerId: { in: ids } } }, { delivery: { rider: { userId: { in: ids } } } }] },
+        select: { id: true },
+      });
+      const orderIds = orders.map((o) => o.id);
+      await prisma.transaction.deleteMany({ where: { OR: [{ orderId: { in: orderIds } }, { userId: { in: ids } }] } });
+      await prisma.refund.deleteMany({ where: { payment: { orderId: { in: orderIds } } } });
+      await prisma.payment.deleteMany({ where: { orderId: { in: orderIds } } });
+      await prisma.complaint.deleteMany({ where: { OR: [{ orderId: { in: orderIds } }, { raisedById: { in: ids } }] } });
+      await prisma.order.deleteMany({ where: { id: { in: orderIds } } });
+      await prisma.restaurant.deleteMany({ where: { ownerId: { in: ids } } });
+      await prisma.user.deleteMany({ where: { id: { in: ids } } });
+    }
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise((r) => server.close(r));
+    await prisma.$disconnect();
   }
-  await new Promise((r) => server.close(r));
-  await prisma.$disconnect();
 }
 
 module.exports = { start, cleanup, track, uniq, uniqPhone, prisma };

@@ -36,10 +36,10 @@ test.before(async () => {
 
 test.after(async () => {
   await prisma.promotionRedemption.deleteMany({ where: { promotionId: fx.promo.id } });
-  const custOrders = await prisma.order.findMany({ where: { customerId: fx.customerId }, select: { id: true } });
-  await prisma.order.deleteMany({ where: { id: { in: custOrders.map((o) => o.id) } } });
-  await prisma.promotion.delete({ where: { id: fx.promo.id } });
   await cleanup(ctx.server);
+  await prisma.$connect();
+  await prisma.promotion.delete({ where: { id: fx.promo.id } }).catch(() => {});
+  await prisma.$disconnect();
 });
 
 const T = () => ({ token: fx.token });

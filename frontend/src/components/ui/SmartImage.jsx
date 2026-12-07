@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { UtensilsCrossed } from 'lucide-react';
-import { cn } from '../../lib/format';
+import { assetUrl, cn } from '../../lib/format';
 
 // Image with a lazy load, a shimmer while loading, and a branded fallback if the URL fails.
 export default function SmartImage({ src, alt, className, imgClassName }) {
   const [state, setState] = useState(src ? 'loading' : 'error');
+  // Reset when the source changes (e.g. right after an upload), during render rather than in an effect.
+  const [shown, setShown] = useState(src);
+  if (shown !== src) { setShown(src); setState(src ? 'loading' : 'error'); }
   return (
     <div className={cn('relative overflow-hidden bg-gradient-to-br from-brand-100 via-saffron-100 to-brand-50', className)}>
       {state === 'loading' && <div className="absolute inset-0 animate-pulse bg-ink-100/60" aria-hidden />}
@@ -14,7 +17,7 @@ export default function SmartImage({ src, alt, className, imgClassName }) {
         </div>
       ) : (
         <img
-          src={src}
+          src={assetUrl(src)}
           alt={alt}
           loading="lazy"
           decoding="async"

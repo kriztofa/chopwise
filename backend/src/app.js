@@ -7,6 +7,7 @@ const env = require('./config/env');
 const routes = require('./routes');
 const { apiLimiter } = require('./middleware/rateLimit');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
+const { UPLOAD_DIR } = require('./lib/uploads');
 
 const app = express();
 
@@ -19,6 +20,8 @@ app.use(express.json({ limit: '1mb', verify: (req, _res, buf) => { req.rawBody =
 app.use(cookieParser());
 if (env.NODE_ENV !== 'test') app.use(morgan(env.isProd ? 'combined' : 'dev'));
 
+// Uploaded images. Random file names, no directory listing, long cache.
+app.use('/uploads', helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }), express.static(UPLOAD_DIR, { index: false, maxAge: '30d', immutable: true }));
 app.use('/api/v1', apiLimiter, routes);
 
 app.use(notFound);

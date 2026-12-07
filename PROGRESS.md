@@ -2,7 +2,7 @@
 
 Running record of what's done, what's next and what's outstanding. Updated at the end of every phase.
 
-Last updated: 2026-12-08 (end of Phase 3)
+Last updated: 2026-12-08 (end of Phase 4)
 
 ## Phase overview
 
@@ -11,11 +11,11 @@ Last updated: 2026-12-08 (end of Phase 3)
 | 1 | Project setup, architecture, database design | ✅ Done |
 | 2 | Authentication and user management | ✅ Done |
 | 3 | Customer-facing application | ✅ Done |
-| 4 | Restaurant / vendor dashboard | ⏳ Next |
+| 4 | Restaurant / vendor dashboard | ✅ Done |
 | 5 | Rider application | Not started |
 | 6 | Administrator dashboard | Not started |
 | 7 | Order processing and real-time tracking | Not started |
-| 8 | Payment integration (Paystack) | Not started |
+| 8 | Payment integration (Paystack) | ⏳ Next (brought forward so orders can be tested end to end) |
 | 9 | Testing, security and deployment preparation | Not started |
 
 ## Completed
@@ -63,10 +63,20 @@ Verified in a browser: category and open-now filters, dish search, adding while 
 
 **Payment note:** orders stay in "Awaiting payment" until Phase 8 adds Paystack (and its test mode). Nothing marks an order paid without a verified payment.
 
-## Next up (Phase 4)
-- Vendor dashboard: restaurant profile, logo and cover upload, opening hours, pause orders.
-- Menu management: sections, categories, products (add/edit/delete, price, availability, images).
-- Incoming orders queue (accept/reject, preparing, ready for pickup), order history, daily/monthly sales and revenue reports.
+### Phase 4: restaurant dashboard
+- Dashboard at `/vendor` with Overview, Orders, Menu, Restaurant and Sales & reports. Restaurants awaiting approval can set everything up and see a banner explaining they aren't listed yet.
+- Orders: Incoming / In progress / History tabs with live counts. New paid orders arrive over Socket.IO with a chime and a toast. Accept, reject (reason required, with quick-pick reasons), start preparing, ready for pickup. Every change goes through the shared order state machine (`orderFlow.transition`), which records history, notifies the customer and, on reject, releases the promo and opens a refund request. Vendors see the customer's first name only, never their address.
+- Menu: sections (add, rename, reorder, delete; dishes move to "More"), dishes with photo upload, price, section, category and an availability switch, search, and soft delete that also clears the dish from carts.
+- Restaurant: pause/resume orders, cover and logo upload, profile and address (with GPS pin), cuisines, prep time, minimum order, and a weekly hours editor with "Copy to all", overnight and 24-hour support.
+- Reports: 7/30/90-day sales, earnings after commission, delivered and cancelled counts, average order, daily and 12-month column charts (each with a table view) and best sellers. Built from real delivered orders only.
+- Uploads: images are checked by their file bytes (JPG/PNG/WebP, 3 MB max), given random names and served from `/uploads`. Production should move them to object storage (Phase 9).
+- Tests: 7 new integration tests for vendor access, menu CRUD, uploads, order actions and reports. 31 of 31 pass.
+
+Verified in a browser as Ofada Junction: add a dish with a photo, toggle availability, delete it; pause and resume orders; save hours and details; reports charts and tooltips; orders tabs. No console errors.
+
+## Next up (Phase 8, brought forward)
+- Paystack initialize/verify, signed webhook, and a clearly labelled test-mode payment page for development. Paid orders then reach restaurants, so the whole flow can be tried end to end.
+- After that: Phases 5 and 7 (riders, dispatch, live tracking), then Phase 6 (admin), then Phase 9.
 
 ## Outstanding issues / notes
 - **Sample images:** seed data hot-links Unsplash photos. The build sandbox can't reach Unsplash, so they were not visually verified here; the UI falls back to a branded placeholder if one fails. Restaurants will upload their own images in Phase 4.

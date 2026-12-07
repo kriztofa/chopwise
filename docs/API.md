@@ -108,12 +108,46 @@ Fees come from the active `fee_configs` row: delivery fee by straight-line dista
 
 Order statuses and allowed transitions live in `backend/src/services/orderState.js`.
 
+## Phase 4: restaurant dashboard (`/vendor`, VENDOR role with a linked restaurant)
+
+Every route is scoped to the signed-in vendor's own restaurant; ids from another restaurant return 404.
+
+### Restaurant
+| Method & path | Body / notes |
+| --- | --- |
+| `GET /vendor/restaurant` | Profile, `openingHours`, `isOpenNow`, `status` (PENDING restaurants can set up but aren't listed) |
+| `PATCH /vendor/restaurant` | Any of `name, description, phone, email, street, area, city, state, latitude, longitude, cuisineTags[≤8], avgPrepMinutes, minOrderAmount (kobo), isAcceptingOrders` |
+| `PUT /vendor/restaurant/hours` | `{ hours: [7 × { dayOfWeek 0–6, opensAt "HH:MM", closesAt, isClosed }] }`. Lagos time; closing before opening means past midnight; 00:00–00:00 means 24 hours |
+| `POST /vendor/restaurant/images/:kind` | `kind` = `logo` \| `cover`; multipart field `image` (JPG/PNG/WebP, ≤3 MB, type checked from the file bytes). Returns the restaurant |
+| `POST /vendor/uploads` | Multipart `image` → `{ url: "/uploads/..." }` for a dish photo |
+
+### Menu
+| Method & path | Body / notes |
+| --- | --- |
+| `GET /vendor/sections` | Sections in order with product counts |
+| `POST /vendor/sections` · `PATCH /vendor/sections/:id` | `{ name }` |
+| `DELETE /vendor/sections/:id` | Dishes stay and move to "More" |
+| `PUT /vendor/sections/order` | `{ ids: [...] }` in the new order |
+| `GET /vendor/products?q=&sectionId=` | `sectionId=none` for unsectioned dishes |
+| `POST /vendor/products` · `PATCH /vendor/products/:id` | `{ name, description?, price (kobo ≥100), imageUrl? (/uploads/… or https), isAvailable?, menuSectionId?, categoryId? }` |
+| `DELETE /vendor/products/:id` | Soft delete: hidden from the menu and removed from carts; past orders keep their snapshot |
+
+### Orders and reports
+| Method & path | Body / notes |
+| --- | --- |
+| `GET /vendor/orders?queue=incoming\|active\|history&page=` | Incoming = paid, waiting for the kitchen. Includes `meta.counts`. Customers appear by first name only; no address |
+| `GET /vendor/orders/:id` | Items with requests, timeline, rider once assigned |
+| `POST /vendor/orders/:id/accept` · `/preparing` · `/ready` | Moves the order through the state machine; 409 if the move isn't allowed |
+| `POST /vendor/orders/:id/reject` | `{ reason }` (required). Releases the promo and opens a refund |
+| `GET /vendor/reports?days=7\|30\|90` | `{ totals, today, activeOrders, daily[], monthly[12], topItems[5] }` from delivered orders; money in kobo |
+
+Socket.IO: vendors join `restaurant:<id>` and receive `order:new` when an order is paid and `order:status` on every change.
+
 ## Planned (documented as each phase lands)
 
 | Phase | Group | Endpoints |
 | --- | --- | --- |
 | 7 | `/orders` | live status over Socket.IO, vendor/rider-driven transitions, delivery exceptions |
-| 4 | `/vendor` | onboarding, profile, images, hours, menu sections, products, order queue + transitions, sales reports |
 | 5 | `/rider` | onboarding, online/offline, location, offers accept/reject, active delivery, status, confirm, earnings |
 | 6 | `/admin` | stats, users, restaurants approve/suspend, riders, categories, promotions, fee config, payments, reports, complaints |
 | 8 | `/payments` | initialize, verify, Paystack webhook, refunds |

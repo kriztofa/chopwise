@@ -5,7 +5,8 @@ const { applyBps } = require('../utils/money');
 const cartService = require('./cart.service');
 const promotions = require('./promotion.service');
 const { notify } = require('./notification.service');
-const { CUSTOMER_CANCELLABLE, ACTIVE, canTransition } = require('./orderState');
+const { CUSTOMER_CANCELLABLE, ACTIVE } = require('./orderState');
+const { transition } = require('./orderFlow.service');
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newOrderCode = () => 'CW-' + Array.from(crypto.randomBytes(6), (b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
@@ -129,24 +130,15 @@ async function getOrder(customerId, id) {
 }
 
 async function cancelOrder(customer, id, { reason }) {
-  await prisma.$transaction(async (tx) => {
-    const order = await tx.order.findFirst({ where: { id, customerId: customer.id }, include: { payments: { where: { status: 'SUCCESS' } } } });
-    if (!order) throw ApiError.notFound('Order not found');
-    if (!CUSTOMER_CANCELLABLE.includes(order.status) || !canTransition(order.status, 'CANCELLED')) {
-      throw ApiError.conflict(order.status === 'CANCELLED' ? 'This order is already cancelled' : 'The restaurant has already started on this order, so it can’t be cancelled here. Contact support if there’s a problem.');
-    }
-    // Conditional update: if a vendor accepted in the meantime, nothing changes.
-    const n = await tx.order.updateMany({
-      where: { id, status: order.status },
-      data: { status: 'CANCELLED', cancelledAt: new Date(), cancelledBy: 'CUSTOMER', cancelReason: reason || 'Cancelled by customer' },
-    });
-    if (n.count === 0) throw ApiError.conflict('This order was just updated. Refresh and try again.');
-    await tx.orderStatusHistory.create({ data: { orderId: id, status: 'CANCELLED', actorType: 'CUSTOMER', actorId: customer.userId, note: reason || 'Cancelled by customer' } });
-    await tx.delivery.updateMany({ where: { orderId: id }, data: { status: 'CANCELLED' } });
-    await promotions.release(tx, id);
-    // Paid orders get a refund request; Phase 8 sends it to Paystack.
-    const paid = order.payments[0];
-    if (paid) await tx.refund.create({ data: { paymentId: paid.id, amount: paid.amount, reason: 'Order cancelled by customer before acceptance', initiatedById: customer.userId } });
+  const existing = await prisma.order.findFirst({ where: { id, customerId: customer.id }, select: { status: true } });
+  if (!existing) throw ApiError.notFound('Order not found');
+  if (!CUSTOMER_CANCELLABLE.includes(existing.status)) {
+    throw ApiError.conflict(existing.status === 'CANCELLED' ? 'This order is already cancelled' : 'The restaurant has already started on this order, so it can’t be cancelled here. Contact support if there’s a problem.');
+  }
+  const note = reason || 'Cancelled by customer';
+  // Shared flow: releases the promo, cancels the delivery job and requests a refund if paid.
+  await transition(id, 'CANCELLED', { type: 'CUSTOMER', userId: customer.userId }, {
+    expectFrom: CUSTOMER_CANCELLABLE, note, data: { cancelledBy: 'CUSTOMER', cancelReason: note },
   });
   const order = await getOrder(customer.id, id);
   await notify(customer.userId, {
