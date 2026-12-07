@@ -1,0 +1,107 @@
+# Chopwise
+
+A full-stack food delivery platform for the Nigerian market: customers order from local restaurants,
+vendors run their kitchens from a dashboard, riders deliver with live tracking, and admins run the platform.
+
+**Stack:** React 19 + Vite + Tailwind CSS 4 · Node.js + Express 5 · PostgreSQL + Prisma 6 · JWT · Socket.IO · Paystack
+
+> Status: **Phase 1 of 9 complete** (setup, architecture, database). See [PROGRESS.md](PROGRESS.md).
+
+## Repository layout
+
+```
+chopwise/
+├── backend/                 Express REST API + Socket.IO
+│   ├── prisma/              schema.prisma, migrations/, seed.js
+│   ├── src/                 config, routes, validators, controllers, services, middleware, sockets, utils
+│   ├── test/                node:test tests
+│   └── .env.example
+├── frontend/                React app (customer, vendor, rider, admin areas)
+│   ├── src/components/ui    design-system components
+│   ├── src/components/layout
+│   ├── src/features/        feature modules (restaurants, cart, orders, ...)
+│   ├── src/pages/           route pages
+│   ├── src/hooks/, src/lib/ data hooks, API client, formatting
+│   └── .env.example
+├── docs/                    ARCHITECTURE.md, DATABASE.md, API.md
+├── PROGRESS.md              done / in progress / outstanding
+└── package.json             root scripts (dev runs API + web together)
+```
+
+## Prerequisites
+
+- Node.js 20+ (developed on 22)
+- PostgreSQL 14+ (developed on 16)
+
+## Install and run (development)
+
+```bash
+# 1. Install dependencies
+npm install && npm run install:all
+
+# 2. Create the database (adjust user/password as you like)
+psql -U postgres -c "CREATE USER chopwise WITH PASSWORD 'chopwise' CREATEDB;"
+psql -U postgres -c "CREATE DATABASE chopwise OWNER chopwise;"
+
+# 3. Configure the API
+cp backend/.env.example backend/.env
+#    then set JWT_ACCESS_SECRET and JWT_REFRESH_SECRET to long random strings:
+#    node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+
+# 4. Create tables and load sample data
+npm run db:migrate      # applies prisma/migrations
+npm run db:seed         # Lagos & Abuja restaurants, menus, users, 90 past orders
+
+# 5. Start API (http://localhost:4000) and web app (http://localhost:5173)
+npm run dev
+```
+
+The web app proxies `/api` and `/socket.io` to the API in development, so no CORS setup is needed.
+
+### Sample accounts (development seed)
+
+Every seeded account uses the password **`Password123!`**.
+
+| Role | Email |
+| --- | --- |
+| Admin | `admin@chopwise.test` |
+| Customer | `ada@chopwise.test`, `tunde@chopwise.test`, `halima@chopwise.test` (Abuja) |
+| Vendor | `ofada-junction@chopwise.test`, `the-suya-lab@chopwise.test`, `crust-and-co-pizzeria@chopwise.test` |
+| Vendor (pending approval) | `golden-wings@chopwise.test` |
+| Rider | `musa.rider@chopwise.test`, `kelechi.rider@chopwise.test`, `yusuf.rider@chopwise.test` (Abuja) |
+| Rider (pending approval) | `sola.rider@chopwise.test` |
+
+Promo codes: `WELCOME10`, `FREEDELIVERY`, `CHOP500` (active), `DETTYDEC` (expired).
+
+## Useful scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | API + web with reload |
+| `npm test` | backend tests |
+| `npm run db:reset` | drop, re-migrate and re-seed the dev database |
+| `npm --prefix backend run db:studio` | browse the database in Prisma Studio |
+| `npm run build` | production build of the web app into `frontend/dist` |
+
+## Production
+
+```bash
+cd backend && npm ci --omit=dev && npx prisma migrate deploy && NODE_ENV=production npm start
+cd frontend && npm ci && VITE_API_URL=https://api.example.com npm run build   # serve dist/ from a CDN or static host
+```
+
+In production the API refuses to start with `PAYMENT_MODE=test`, and never seed a production database.
+A full deployment guide (Render / Docker) comes in Phase 9.
+
+## Docs
+
+- [Architecture](docs/ARCHITECTURE.md): system diagram, layering, order lifecycle, real-time rooms
+- [Database](docs/DATABASE.md): tables, relationships, constraints, migrations
+- [API](docs/API.md): endpoints, grows each phase
+
+## Brand
+
+"Chopwise" and its logo are an original working identity for this project. It is inspired by the
+functionality of food delivery apps in Nigeria and uses none of their names, logos, code or assets.
+Sample food photos are hot-linked from Unsplash (free licence) for development and should be replaced with
+the restaurants' own uploads in production.

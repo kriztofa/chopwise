@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Chopwise design tokens
+   Brand: warm "pepper" red-orange, saffron accent, deep ink, cream canvas.
+   ============================================================ */
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #fff4ef;
+  --color-brand-100: #ffe4d8;
+  --color-brand-200: #ffc5ae;
+  --color-brand-300: #ff9c79;
+  --color-brand-400: #f8704a;
+  --color-brand-500: #e8492a;
+  --color-brand-600: #cc3518;
+  --color-brand-700: #a82914;
+  --color-brand-800: #852517;
+  --color-brand-900: #6b2217;
+
+  --color-saffron-100: #fff3cc;
+  --color-saffron-300: #ffdb70;
+  --color-saffron-400: #ffc94a;
+  --color-saffron-500: #f5b301;
+
+  --color-ink-50: #f6f5f7;
+  --color-ink-100: #ebe9ee;
+  --color-ink-200: #d6d2dc;
+  --color-ink-300: #b2acbb;
+  --color-ink-400: #857e91;
+  --color-ink-500: #625b6e;
+  --color-ink-600: #4a4455;
+  --color-ink-700: #37323f;
+  --color-ink-800: #26222c;
+  --color-ink-900: #18151d;
+
+  --color-cream: #fffaf5;
+  --color-leaf-500: #1f9d63;
+  --color-leaf-50: #e8f7ef;
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(24 21 29 / 0.04), 0 8px 24px -12px rgb(24 21 29 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(24 21 29 / 0.06), 0 20px 40px -16px rgb(24 21 29 / 0.25);
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-cream font-sans text-ink-900 antialiased; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
+}
+
+@layer utilities {
+  .container-page { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+}
