@@ -54,6 +54,7 @@ const RESTAURANTS = [
   {
     name: 'The Suya Lab', area: 'Wuse 2', city: 'Abuja', state: 'FCT', lat: 9.0765, lng: 7.4795,
     street: '22 Aminu Kano Crescent', tags: ['Grills', 'Suya', 'Late night'], cover: '1544025162-d76694265947', prep: 20, rating: 4.8,
+    hours: { opensAt: '12:00', closesAt: '03:00' }, // crosses midnight
     desc: 'Charcoal-grilled suya, kilishi and peppered meats spiced with our own yaji blend.',
     menu: [
       ['Beef Suya (Large)', 4000, 'Grills & Suya', 'Grills', 'Thin-sliced beef, yaji spice, onions, tomatoes and cabbage.'],
@@ -119,7 +120,8 @@ const RESTAURANTS = [
   },
   {
     name: 'Wrap District', area: 'Yaba', city: 'Lagos', state: 'Lagos', lat: 6.5095, lng: 3.3711,
-    street: '18 Herbert Macaulay Way', tags: ['Shawarma', 'Wraps', 'Quick bites'], cover: '1529006557810-274b9b2fc783', prep: 15, rating: 4.3,
+    street: '18 Herbert Macaulay Way', tags: ['Shawarma', 'Wraps', 'Quick bites', '24 hours'], cover: '1529006557810-274b9b2fc783', prep: 15, rating: 4.3,
+    hours: { opensAt: '00:00', closesAt: '00:00' }, // open 24 hours
     desc: 'Generous shawarmas, loaded wraps and crispy fries for the campus crowd.',
     menu: [
       ['Chicken Shawarma (Double Sausage)', 3500, 'Shawarma & Wraps', 'Shawarma', 'Grilled chicken, two sausages, creamy sauce.'],
@@ -223,9 +225,7 @@ async function main() {
         latitude: r.lat, longitude: r.lng, cuisineTags: r.tags, status, avgPrepMinutes: r.prep,
         minOrderAmount: N(1500), approvedAt: status === 'APPROVED' ? new Date() : null,
         openingHours: {
-          create: Array.from({ length: 7 }, (_, d) => ({
-            dayOfWeek: d, opensAt: d === 0 ? '12:00' : '09:00', closesAt: r.tags.includes('Late night') ? '23:30' : '22:00',
-          })),
+          create: Array.from({ length: 7 }, (_, d) => ({ dayOfWeek: d, ...(r.hours ?? { opensAt: d === 0 ? '12:00' : '09:00', closesAt: '22:00' }) })),
         },
       },
     });

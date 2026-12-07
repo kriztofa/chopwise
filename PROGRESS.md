@@ -2,7 +2,7 @@
 
 Running record of what's done, what's next and what's outstanding. Updated at the end of every phase.
 
-Last updated: 2026-12-07 (end of Phase 2)
+Last updated: 2026-12-08 (end of Phase 3)
 
 ## Phase overview
 
@@ -10,8 +10,8 @@ Last updated: 2026-12-07 (end of Phase 2)
 | --- | --- | --- |
 | 1 | Project setup, architecture, database design | ✅ Done |
 | 2 | Authentication and user management | ✅ Done |
-| 3 | Customer-facing application | ⏳ Next |
-| 4 | Restaurant / vendor dashboard | Not started |
+| 3 | Customer-facing application | ✅ Done |
+| 4 | Restaurant / vendor dashboard | ⏳ Next |
 | 5 | Rider application | Not started |
 | 6 | Administrator dashboard | Not started |
 | 7 | Order processing and real-time tracking | Not started |
@@ -48,18 +48,30 @@ Verified: migration applies cleanly, seed passes every DB constraint, API endpoi
 
 Verified in a browser: validation errors on an empty form; customer sign-up → account; address added with GPS; session kept after a reload; a customer opening `/admin` is redirected; sign-out; `/account` redirects to login with `?next=`; wrong password shows an error; vendor sign-in; two-step restaurant sign-up lands on the pending page. No console errors.
 
-## Next up (Phase 3)
-- Restaurant page with menu sections, product details and availability; open/closed from opening hours.
-- Server-side search (restaurants and meals) and filters (category, price, rating, open now).
-- Server-side cart: add, change quantity, notes, one-restaurant rule, special instructions.
-- Promo codes and checkout quote (delivery fee by distance, service fee, discount, total).
-- Checkout creating a real `PENDING_PAYMENT` order; order history, order details, reorder, cancel eligible orders. Payment is completed in Phase 8, with the test provider until then.
+### Phase 3: customer application
+- Discovery: server-side search across restaurant names, cuisines and dishes; filters for category, open now, rating 4+ and price; sort by rating, speed or name; city switch remembered; filters kept in the URL.
+- Opening hours in Lagos time, including hours past midnight and 24-hour kitchens. Cards and pages show "Open now" or when the restaurant next opens. Closed restaurants can be browsed but not ordered from.
+- Restaurant page: cover, rating, prep time, minimum order, hours, phone, recent reviews, menu sections with jump links and menu search, sold-out items. A product dialog takes quantity and special requests.
+- Server-side cart: one restaurant at a time with a "Start a new cart?" prompt, quantity stepper, per-item requests, sold-out detection, minimum-order warnings, a floating cart bar and a cart badge in the navbar.
+- Checkout: choose or add an address, choose card or bank transfer, add a note for the kitchen, apply a promo code (live validation: expiry, minimum, per-user and total limits, restaurant-only codes). Delivery and service fees and the total come from the server, with an ETA. Checkout is blocked with a clear reason when the restaurant is closed, the address is too far, items are sold out or the order is below the minimum.
+- Orders: active and past lists with pagination, an order page with a progress tracker built from the real status history, items with requests, the price breakdown, delivery details, cancel with reason (before the restaurant accepts), "Order again" (skips unavailable items and flags price changes) and star ratings for food and rider after delivery.
+- Notifications: placing or cancelling an order creates a notification. It is pushed live over Socket.IO as a toast and updates the bell's unread count.
+- Data: migration `late_night_hours` gives Wrap District 24-hour hours and The Suya Lab 12:00–03:00, so ordering can be tested at any time of day.
+- Tests: 7 new integration tests for catalog, cart, quote, checkout snapshots, promo reservation and release, cancel rules, reorder, reviews and access control. 24 of 24 pass.
+
+Verified in a browser: category and open-now filters, dish search, adding while signed out sends you to sign-in and back, cart conflict prompt, cart → checkout with WELCOME10 → order placed (live toast and bell count) → cancel → order again → past orders list. No console errors.
+
+**Payment note:** orders stay in "Awaiting payment" until Phase 8 adds Paystack (and its test mode). Nothing marks an order paid without a verified payment.
+
+## Next up (Phase 4)
+- Vendor dashboard: restaurant profile, logo and cover upload, opening hours, pause orders.
+- Menu management: sections, categories, products (add/edit/delete, price, availability, images).
+- Incoming orders queue (accept/reject, preparing, ready for pickup), order history, daily/monthly sales and revenue reports.
 
 ## Outstanding issues / notes
 - **Sample images:** seed data hot-links Unsplash photos. The build sandbox can't reach Unsplash, so they were not visually verified here; the UI falls back to a branded placeholder if one fails. Restaurants will upload their own images in Phase 4.
 - **Password reset by email/SMS** isn't built yet. It needs an email or SMS provider, so I'll add it with notifications in Phase 7 and document it as an integration point.
 - **Rate limits** are stored in memory per server. With more than one API instance they should move to Redis (Phase 9).
-- **Search** on the home page is client-side over the API result for now; server-side search and filters arrive in Phase 3.
 - **Distance** uses straight-line (Haversine) km. A routing API can replace it later behind `utils/geo.js`.
 - **Maps:** plan is Leaflet + OpenStreetMap tiles (no key). Production use of OSM tiles has usage limits; a commercial tile provider may be needed at scale.
 - **Paystack:** needs your test keys (`sk_test_...`) in Phase 8; until then the TEST provider is used, and it is blocked in production.

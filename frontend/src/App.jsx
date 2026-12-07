@@ -10,9 +10,14 @@ import PartnerRestaurantPage from './pages/auth/PartnerRestaurantPage';
 import PartnerRiderPage from './pages/auth/PartnerRiderPage';
 import AccountPage from './pages/account/AccountPage';
 import RoleHomePage from './pages/dashboards/RoleHomePage';
+import RestaurantPage from './pages/RestaurantPage';
+import SearchPage from './pages/SearchPage';
+import CartPage from './pages/CartPage';
+import CheckoutPage from './pages/CheckoutPage';
+import OrdersPage from './pages/OrdersPage';
+import OrderDetailPage from './pages/OrderDetailPage';
 
 // Route map grows per phase:
-//   Phase 3 /restaurants/:slug /cart /checkout /orders /orders/:id
 //   Phase 4 /vendor/*   Phase 5 /rider/*   Phase 6 /admin/*
 export default function App() {
   return (
@@ -20,6 +25,8 @@ export default function App() {
       <Route element={<AppLayout />}>
         <Route index element={<HomePage />} />
         <Route path="design" element={<DesignSystemPage />} />
+        <Route path="search" element={<SearchPage />} />
+        <Route path="restaurants/:slug" element={<RestaurantPage />} />
 
         <Route element={<GuestOnly />}>
           <Route path="login" element={<LoginPage />} />
@@ -30,6 +37,12 @@ export default function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="account" element={<AccountPage />} />
+        </Route>
+        <Route element={<ProtectedRoute roles={['CUSTOMER']} />}>
+          <Route path="cart" element={<CartPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="orders" element={<OrdersPage />} />
+          <Route path="orders/:id" element={<OrderDetailPage />} />
         </Route>
         <Route element={<ProtectedRoute roles={['VENDOR']} />}>
           <Route path="vendor" element={<RoleHomePage role="VENDOR" />} />

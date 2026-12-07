@@ -11,3 +11,5 @@ export { default as Rating } from './Rating';
 export { default as Select } from './Select';
 export { default as Alert } from './Alert';
 export { default as PasswordInput } from './PasswordInput';
+export { default as Modal } from './Modal';
+export { default as QuantityStepper } from './QuantityStepper';

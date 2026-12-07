@@ -1,29 +1,30 @@
+import { Link } from 'react-router-dom';
 import { Clock, MapPin } from 'lucide-react';
 import { Badge, Card, Rating, SmartImage } from '../../components/ui';
-import { formatNaira } from '../../lib/format';
+import { cn, formatNaira } from '../../lib/format';
 
 export default function RestaurantCard({ restaurant: r }) {
   return (
-    <Card as="article" interactive className="group overflow-hidden">
-      <div className="relative">
-        <SmartImage src={r.coverUrl} alt={r.name} className="aspect-[16/10]" imgClassName="transition duration-500 group-hover:scale-[1.04]" />
-        <div className="absolute left-3 top-3 flex gap-1.5">
-          {!r.isAcceptingOrders && <Badge tone="dark">Not taking orders</Badge>}
+    <Link to={`/restaurants/${r.slug}`} className="block rounded-[var(--radius-card)]">
+      <Card as="article" interactive className={cn('group h-full overflow-hidden', !r.canOrder && 'opacity-80')}>
+        <div className="relative">
+          <SmartImage src={r.coverUrl} alt={r.name} className={cn('aspect-[16/10]', !r.canOrder && 'grayscale-[60%]')} imgClassName="transition duration-500 group-hover:scale-[1.04]" />
+          {!r.canOrder && <Badge tone="dark" className="absolute left-3 top-3">{r.isOpenNow ? 'Not taking orders' : r.nextOpening ?? 'Closed'}</Badge>}
+          <Badge tone="dark" className="absolute bottom-3 right-3"><Clock className="h-3.5 w-3.5" aria-hidden />{r.avgPrepMinutes + 15}–{r.avgPrepMinutes + 30} min</Badge>
         </div>
-        <Badge tone="dark" className="absolute bottom-3 right-3"><Clock className="h-3.5 w-3.5" aria-hidden />{r.avgPrepMinutes + 15}–{r.avgPrepMinutes + 30} min</Badge>
-      </div>
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="text-base font-bold leading-snug text-ink-900">{r.name}</h3>
-          <Rating value={r.ratingAvg} count={r.ratingCount} />
+        <div className="p-4">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="text-base font-bold leading-snug text-ink-900">{r.name}</h3>
+            <Rating value={r.ratingAvg} count={r.ratingCount} />
+          </div>
+          <p className="mt-1 line-clamp-1 text-sm text-ink-500">{r.cuisineTags.join(' · ')}</p>
+          <div className="mt-3 flex items-center justify-between text-xs text-ink-500">
+            <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" aria-hidden />{r.area}</span>
+            {r.minPrice != null && <span>From {formatNaira(r.minPrice)}</span>}
+          </div>
         </div>
-        <p className="mt-1 line-clamp-1 text-sm text-ink-500">{r.cuisineTags.join(' · ')}</p>
-        <div className="mt-3 flex items-center justify-between text-xs text-ink-500">
-          <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" aria-hidden />{r.area}, {r.city}</span>
-          <span>Min. {formatNaira(r.minOrderAmount)}</span>
-        </div>
-      </div>
-    </Card>
+      </Card>
+    </Link>
   );
 }
 

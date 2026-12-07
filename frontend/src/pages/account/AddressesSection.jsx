@@ -8,7 +8,7 @@ import LocationFields from '../../features/auth/LocationFields';
 
 const blank = { label: 'Home', street: '', area: '', city: '', state: '', latitude: '', longitude: '', instructions: '' };
 
-function AddressForm({ initial, onDone, onCancel }) {
+export function AddressForm({ initial, onDone, onCancel }) {
   const form = useForm({ ...blank, ...initial, instructions: initial?.instructions ?? '' });
   const onSubmit = form.submit(async (v) => {
     const body = {

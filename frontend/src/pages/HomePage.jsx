@@ -1,25 +1,32 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { MapPin, Search, Store } from 'lucide-react';
 import { useCategories, useRestaurants } from '../hooks/useCatalog';
 import { Button, EmptyState, ErrorState, SmartImage, Skeleton } from '../components/ui';
 import RestaurantCard, { RestaurantCardSkeleton } from '../features/restaurants/RestaurantCard';
+import FilterBar from '../features/restaurants/FilterBar';
 import { cn } from '../lib/format';
 
 const CITIES = ['Lagos', 'Abuja'];
+const FILTER_KEYS = ['category', 'openNow', 'minRating', 'maxPrice', 'sort'];
 
 export default function HomePage() {
-  const [city, setCity] = useState('Lagos');
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const city = params.get('city') || localStorage.getItem('cw_city') || 'Lagos';
+  const filters = Object.fromEntries(FILTER_KEYS.map((k) => [k, params.get(k) || '']));
   const [query, setQuery] = useState('');
   const categories = useCategories();
-  const restaurants = useRestaurants({ city });
+  const restaurants = useRestaurants({ city, ...filters, limit: 48 });
 
-  // Phase 1: client-side name/cuisine filter over the live API result.
-  // Phase 3 moves search (restaurants, meals, categories, price, rating) to the server.
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return restaurants.data ?? [];
-    return (restaurants.data ?? []).filter((r) => r.name.toLowerCase().includes(q) || r.cuisineTags.some((t) => t.toLowerCase().includes(q)));
-  }, [restaurants.data, query]);
+  const update = (next) => {
+    const p = new URLSearchParams();
+    Object.entries({ city, ...filters, ...next }).forEach(([k, v]) => v && p.set(k, v));
+    setParams(p, { replace: true, preventScrollReset: true });
+  };
+  const setCity = (c) => { localStorage.setItem('cw_city', c); update({ city: c }); };
+  const activeCategory = categories.data?.find((c) => c.slug === filters.category);
+  const list = restaurants.data?.data ?? [];
 
   return (
     <>
@@ -35,7 +42,8 @@ export default function HomePage() {
             </h1>
             <p className="mt-5 max-w-lg text-lg text-ink-600">Order jollof, suya, soups and more from trusted local kitchens, and watch your rider all the way to you.</p>
 
-            <form className="mt-8 flex max-w-xl flex-col gap-2 rounded-3xl bg-white p-2 shadow-[var(--shadow-lift)] ring-1 ring-ink-100 sm:flex-row" onSubmit={(e) => { e.preventDefault(); document.getElementById('restaurants')?.scrollIntoView({ behavior: 'smooth' }); }} role="search">
+            <form className="mt-8 flex max-w-xl flex-col gap-2 rounded-3xl bg-white p-2 shadow-[var(--shadow-lift)] ring-1 ring-ink-100 sm:flex-row" role="search"
+              onSubmit={(e) => { e.preventDefault(); if (query.trim()) navigate(`/search?q=${encodeURIComponent(query.trim())}&city=${city}`); else document.getElementById('restaurants')?.scrollIntoView({ behavior: 'smooth' }); }}>
               <label className="flex items-center gap-2 rounded-2xl bg-ink-50 px-3 sm:w-40">
                 <MapPin className="h-4.5 w-4.5 shrink-0 text-brand-500" aria-hidden />
                 <span className="sr-only">City</span>
@@ -45,7 +53,7 @@ export default function HomePage() {
               </label>
               <label className="flex flex-1 items-center gap-2 px-3">
                 <Search className="h-4.5 w-4.5 shrink-0 text-ink-400" aria-hidden />
-                <span className="sr-only">Search restaurants or cuisines</span>
+                <span className="sr-only">Search restaurants or dishes</span>
                 <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search jollof, pizza, suya…" className="h-12 w-full bg-transparent text-[15px] placeholder:text-ink-400 focus:outline-none" />
               </label>
               <Button type="submit" size="lg" className="sm:h-12">Find food</Button>
@@ -67,19 +75,19 @@ export default function HomePage() {
           {categories.isLoading && Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-28 w-28 shrink-0 rounded-2xl" />)}
           {categories.isError && <p className="text-sm text-red-600">Couldn’t load categories. {categories.error.message}</p>}
           {categories.data?.map((c) => (
-            <button key={c.id} type="button" onClick={() => setQuery(c.name.split(' ')[0])} className="group w-28 shrink-0 text-left">
-              <SmartImage src={c.imageUrl} alt="" className="h-24 w-28 rounded-2xl ring-1 ring-ink-100" imgClassName="transition group-hover:scale-105" />
-              <span className="mt-2 block text-sm font-semibold text-ink-800">{c.name}</span>
+            <button key={c.id} type="button" aria-pressed={filters.category === c.slug} onClick={() => update({ category: filters.category === c.slug ? '' : c.slug })} className="group w-28 shrink-0 text-left">
+              <SmartImage src={c.imageUrl} alt="" className={cn('h-24 w-28 rounded-2xl ring-2 transition', filters.category === c.slug ? 'ring-brand-500' : 'ring-transparent')} imgClassName="transition group-hover:scale-105" />
+              <span className={cn('mt-2 block text-sm font-semibold', filters.category === c.slug ? 'text-brand-600' : 'text-ink-800')}>{c.name}</span>
             </button>
           ))}
         </div>
       </section>
 
-      <section id="restaurants" className="container-page mt-12 scroll-mt-24" aria-labelledby="rest-h">
+      <section id="restaurants" className="container-page mt-10 scroll-mt-24" aria-labelledby="rest-h">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="rest-h" className="text-2xl font-extrabold tracking-tight">Restaurants in {city}</h2>
-            <p className="text-sm text-ink-500">{restaurants.isSuccess ? `${visible.length} open for delivery` : 'Finding kitchens near you…'}</p>
+            <h2 id="rest-h" className="text-2xl font-extrabold tracking-tight">{activeCategory ? `${activeCategory.name} in ${city}` : `Restaurants in ${city}`}</h2>
+            <p className="text-sm text-ink-500">{restaurants.isSuccess ? `${restaurants.data.meta.total} found · ${list.filter((r) => r.canOrder).length} open now` : 'Finding kitchens near you…'}</p>
           </div>
           <div className="flex gap-1 rounded-full bg-ink-100 p-1">
             {CITIES.map((c) => (
@@ -87,16 +95,18 @@ export default function HomePage() {
             ))}
           </div>
         </div>
+        <div className="mt-4"><FilterBar value={filters} onChange={update} /></div>
 
-        <div className="mt-6">
+        <div className={cn('mt-6 transition-opacity', restaurants.isPlaceholderData && 'opacity-60')}>
           {restaurants.isLoading ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <RestaurantCardSkeleton key={i} />)}</div>
           ) : restaurants.isError ? (
             <ErrorState title="Couldn’t load restaurants" error={restaurants.error} onRetry={() => restaurants.refetch()} />
-          ) : visible.length === 0 ? (
-            <EmptyState icon={Store} title="No matches" message={query ? `Nothing for “${query}” in ${city} yet. Try another dish or cuisine.` : `We’re not delivering in ${city} yet.`} action={query && <Button variant="outline" onClick={() => setQuery('')}>Clear search</Button>} />
+          ) : list.length === 0 ? (
+            <EmptyState icon={Store} title="No restaurants match" message="Try removing a filter or switching city."
+              action={<Button variant="outline" onClick={() => setParams({ city }, { replace: true })}>Clear filters</Button>} />
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{visible.map((r) => <RestaurantCard key={r.id} restaurant={r} />)}</div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{list.map((r) => <RestaurantCard key={r.id} restaurant={r} />)}</div>
           )}
         </div>
       </section>

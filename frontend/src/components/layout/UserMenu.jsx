@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, LayoutDashboard, LogOut, UserRound } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, LogOut, Receipt, UserRound } from 'lucide-react';
 import { homeFor, useAuth } from '../../context/AuthContext';
 
 export default function UserMenu() {
@@ -36,6 +36,9 @@ export default function UserMenu() {
           <div className="my-1 h-px bg-ink-100" />
           {user.role !== 'CUSTOMER' && (
             <Link role="menuitem" to={homeFor(user.role)} className={item} onClick={() => setOpen(false)}><LayoutDashboard className="h-4 w-4" />Dashboard</Link>
+          )}
+          {user.role === 'CUSTOMER' && (
+            <Link role="menuitem" to="/orders" className={item} onClick={() => setOpen(false)}><Receipt className="h-4 w-4" />Orders</Link>
           )}
           <Link role="menuitem" to="/account" className={item} onClick={() => setOpen(false)}><UserRound className="h-4 w-4" />Account</Link>
           <button role="menuitem" type="button" className={item} onClick={async () => { setOpen(false); await logout(); navigate('/'); }}><LogOut className="h-4 w-4" />Sign out</button>

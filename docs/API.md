@@ -26,13 +26,22 @@ Active platform categories, ordered for display.
 { "data": [{ "id": "uuid", "name": "Rice Dishes", "slug": "rice-dishes", "imageUrl": "https://..." }] }
 ```
 
-### `GET /restaurants?city=Lagos&limit=24`
-Approved restaurants, highest rated first. `limit` 1–100 (default 24); `city` is case-insensitive.
+### `GET /restaurants`
+Approved restaurants with search and filters. Query: `q` (matches name, cuisine, description or any dish), `city`, `category` (category slug; restaurants with an available dish in it), `minRating` (0–5), `maxPrice` (₦; has a dish at or under it), `openNow=true`, `sort` (`rating` | `fastest` | `name`), `page`, `limit` (≤100).
+Restaurants that can take orders right now are listed first.
 ```json
-{ "data": [{ "id": "uuid", "name": "Ofada Junction", "slug": "ofada-junction", "area": "Lekki Phase 1", "city": "Lagos",
-  "cuisineTags": ["Nigerian", "Rice"], "avgPrepMinutes": 25, "minOrderAmount": 150000, "ratingAvg": 4.7, "ratingCount": 7,
-  "isAcceptingOrders": true, "coverUrl": "https://...", "logoUrl": "https://..." }] }
+{ "data": [{ "id": "uuid", "name": "Wrap District", "slug": "wrap-district", "area": "Yaba", "city": "Lagos", "cuisineTags": ["Shawarma"],
+  "avgPrepMinutes": 15, "minOrderAmount": 150000, "ratingAvg": 4.3, "ratingCount": 12, "isAcceptingOrders": true,
+  "isOpenNow": true, "canOrder": true, "nextOpening": null, "minPrice": 50000, "maxPrice": 380000 }],
+  "meta": { "total": 6, "page": 1, "limit": 24, "pages": 1 } }
 ```
+Opening hours are evaluated in Africa/Lagos time and may cross midnight (`12:00–03:00`); `00:00–00:00` means open 24 hours.
+
+### `GET /restaurants/:slug`
+Restaurant detail: everything above plus `phone`, `street`, `openingHours[7]`, `menu` (sections, each with `products` incl. sold-out ones flagged `isAvailable: false`; deleted products are hidden) and the 5 latest `reviews`. 404 if not approved.
+
+### `GET /search?q=&city=&category=&minPrice=&maxPrice=`
+`{ data: { restaurants: [...], products: [{ id, name, price, imageUrl, restaurant: { name, slug, area, isOpenNow } }] } }`. Prices in ₦.
 
 ### `GET /locations`
 Supported cities and delivery areas with centre coordinates (used by address and onboarding forms).
@@ -69,13 +78,41 @@ Every successful auth call returns `{ data: { user, accessToken } }` and sets th
 
 **Socket.IO.** Connect with `io(origin, { auth: { token: accessToken } })`. A missing or invalid token is refused with `connect_error` `UNAUTHORIZED`. Once connected, the server emits `ready { userId, role }` and joins the socket to `user:<id>`, plus `restaurant:<id>` (vendor), `rider:<id>` (rider) or `admin`.
 
+## Phase 3: cart, checkout and orders (customers only)
+
+### Cart
+One server-side cart per customer, from one restaurant at a time. Every cart call returns the cart:
+`{ id, restaurant: { id, name, slug, minOrderAmount, isOpenNow, isAcceptingOrders, ... } | null, items: [{ id, productId, name, unitPrice, quantity, notes, lineTotal, available }], subtotal, itemCount }`.
+
+| Method & path | Body / notes |
+| --- | --- |
+| `GET /cart` | |
+| `POST /cart/items` | `{ productId, quantity=1, notes?, replaceCart? }`. Adding the same product merges quantities (max 50). Item from another restaurant → **409 `CART_RESTAURANT_MISMATCH`** (`details[0].message` = current restaurant) unless `replaceCart: true`. Sold out → 409 |
+| `PATCH /cart/items/:itemId` | `{ quantity?, notes? }`; `quantity: 0` removes |
+| `DELETE /cart/items/:itemId` | |
+| `DELETE /cart` | Empties the cart |
+| `POST /cart/quote` | `{ addressId?, promoCode? }` → `{ cart, address, promo: { code, valid, message } , pricing: { subtotal, deliveryFee, serviceFee, discount, total, distanceKm, etaMinutes }, issues: [{ code, message }], canCheckout }` |
+
+Quote issue codes: `CART_EMPTY`, `NO_ADDRESS`, `RESTAURANT_UNAVAILABLE`, `RESTAURANT_PAUSED`, `RESTAURANT_CLOSED`, `ITEMS_UNAVAILABLE`, `BELOW_MINIMUM`, `OUT_OF_RANGE`.
+Fees come from the active `fee_configs` row: delivery fee by straight-line distance (base for the first 2 km, then per km, clamped, max 15 km), a 5% service fee capped at ₦800, and the promo discount.
+
+### Orders
+| Method & path | Body / notes |
+| --- | --- |
+| `POST /orders` | `{ addressId, paymentMethod: "CARD" \| "BANK_TRANSFER", promoCode?, specialInstructions? }`. Re-prices the cart from the database in a serializable transaction (client-sent prices or totals are ignored), snapshots items/address/fees, reserves the promo, creates the delivery job, clears the cart. Returns the order in `PENDING_PAYMENT`. 422 `CHECKOUT_BLOCKED` (with the quote issues) or `PROMO_INVALID` |
+| `GET /orders?scope=active\|past\|all&page=&limit=` | Own orders, newest first; each has `canCancel`, `reviewed` |
+| `GET /orders/:id` | Items, `statusHistory` timeline, payment, delivery (rider and handover code once a rider is assigned), review, `canCancel`, `canReview`. Someone else's order → 404 |
+| `POST /orders/:id/cancel` | `{ reason? }`. Allowed before the restaurant accepts (`PENDING_PAYMENT`, `PAYMENT_FAILED`, `PAID`); releases the promo; paid orders get a refund request. Otherwise 409 |
+| `POST /orders/:id/reorder` | Replaces the cart with the order's items that are still available, at today's prices → `{ cart, skipped: [names], priceChanged: [{ name, was, now }] }` |
+| `POST /orders/:id/review` | `{ restaurantRating 1–5, riderRating?, comment? }`. Delivered orders only, once; updates restaurant and rider averages |
+
+Order statuses and allowed transitions live in `backend/src/services/orderState.js`.
+
 ## Planned (documented as each phase lands)
 
 | Phase | Group | Endpoints |
 | --- | --- | --- |
-| 3 | catalog | restaurant detail + menu, search (restaurants, meals), filters (category, price, rating, open now) |
-| 3 | `/cart` | get, add/update/remove items, notes, apply promo, quote (fees + totals) |
-| 3, 7 | `/orders` | checkout, list, detail + timeline, cancel, reorder, review |
+| 7 | `/orders` | live status over Socket.IO, vendor/rider-driven transitions, delivery exceptions |
 | 4 | `/vendor` | onboarding, profile, images, hours, menu sections, products, order queue + transitions, sales reports |
 | 5 | `/rider` | onboarding, online/offline, location, offers accept/reject, active delivery, status, confirm, earnings |
 | 6 | `/admin` | stats, users, restaurants approve/suspend, riders, categories, promotions, fee config, payments, reports, complaints |
