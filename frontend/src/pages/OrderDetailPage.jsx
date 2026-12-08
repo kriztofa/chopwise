@@ -8,6 +8,7 @@ import { STATUS, STEPS } from '../features/orders/status';
 import { useReorder } from '../features/orders/useReorder';
 import PayNowCard from '../features/payments/PayNowCard';
 import LiveTracking from '../features/orders/LiveTracking';
+import ReportProblem from '../features/orders/ReportProblem';
 import { useToast } from '../context/ToastContext';
 import { cn, formatNaira } from '../lib/format';
 
@@ -165,6 +166,7 @@ export default function OrderDetailPage() {
             {o.canCancel && <Button variant="outline" onClick={() => setCancelOpen(true)}>Cancel order</Button>}
             {['DELIVERED', 'CANCELLED', 'REJECTED'].includes(o.status) && <Button variant="soft" loading={reorder.isPending} onClick={() => reorder.mutate(o.id)}><RotateCcw className="h-4 w-4" />Order again</Button>}
             <Link to={`/restaurants/${o.restaurant.slug}`} className="text-center text-sm font-semibold text-brand-600 hover:underline">View restaurant</Link>
+            {!['PENDING_PAYMENT', 'PAYMENT_FAILED'].includes(o.status) && <ReportProblem order={o} />}
           </div>
         </div>
       </div>

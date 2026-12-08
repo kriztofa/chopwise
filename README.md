@@ -5,7 +5,7 @@ vendors run their kitchens from a dashboard, riders deliver with live tracking, 
 
 **Stack:** React 19 + Vite + Tailwind CSS 4 · Node.js + Express 5 · PostgreSQL + Prisma 6 · JWT · Socket.IO · Paystack
 
-> Status: **7 of 9 phases complete** (setup, database, authentication, customer app, restaurant dashboard, payments, riders and live tracking). Admin dashboard and hardening are next. See [PROGRESS.md](PROGRESS.md).
+> Status: **8 of 9 phases complete**: customer app, restaurant dashboard, payments, riders with live tracking, and the admin dashboard all work. Phase 9 (security pass and deployment guide) is next. See [PROGRESS.md](PROGRESS.md).
 
 ## Repository layout
 

@@ -193,8 +193,35 @@ When the restaurant marks an order ready, offers go to the 3 nearest free riders
 
 Socket.IO: emit `order:join` `{ orderId }` (customer, restaurant, assigned rider or admin only) to receive `delivery:location` and `order:status` for that order. Riders receive `delivery:offer` in `rider:<id>`.
 
+## Phase 6: administration (`/admin`, ADMIN role) and complaints
+
+Every change made here is written to the audit log (`audit_logs`) with who did it.
+
+| Method & path | Body / notes |
+| --- | --- |
+| `GET /admin/stats` | Users by role, pending approvals, failed refunds, open complaints, riders online, active orders by status, today's orders/GMV/revenue, 14-day series, latest orders |
+| `GET /admin/users?role=&status=&q=&page=` | |
+| `PATCH /admin/users/:id/status` | `{ status: ACTIVE\|SUSPENDED, reason? }`. Suspending revokes all sessions at once; admins and yourself can't be suspended; riders mid-delivery can't be (409) |
+| `GET /admin/restaurants?status=&q=` · `PATCH /admin/restaurants/:id/status` | `{ status: APPROVED\|REJECTED\|SUSPENDED, reason }` (reason required unless approving). Owner notified |
+| `GET /admin/riders?status=&q=` · `PATCH /admin/riders/:id/status` | Same body. Non-approved riders go offline and lose pending offers |
+| `GET/POST /admin/categories`, `PATCH/DELETE /admin/categories/:id` | Delete hides a category that dishes still use |
+| `GET /admin/promotions?state=active\|inactive\|all`, `POST`, `PATCH /admin/promotions/:id` | `value` is basis points for PERCENTAGE (≤ 10000), kobo for FIXED |
+| `GET /admin/fees` · `PUT /admin/fees` | Fees are versioned: saving creates a new active row; old orders keep their snapshot |
+| `POST /admin/fees/preview` | `{ cfg, subtotal, distanceKm }` → what the customer pays and who gets what |
+| `GET /admin/orders?status=active\|<STATUS>&q=` · `GET /admin/orders/:id` | Full detail incl. timeline, payments, refunds, ledger (handover code hidden) |
+| `POST /admin/orders/:id/cancel` | `{ reason }`; allowed up to RIDER_ASSIGNED; paid orders refunded automatically |
+| `GET /admin/payments?status=&q=` · `GET /admin/refunds?status=` · `POST /admin/refunds/:id/retry` | |
+| `GET /admin/reports?days=7\|30\|90` | GMV, commission, service fees, delivery margin, rider payouts, discounts, refunds, revenue; daily series; top restaurants |
+| `GET /admin/complaints?status=` · `PATCH /admin/complaints/:id` | `{ status, resolution? }`; resolving or closing needs a reply, which is sent to the reporter |
+| `GET /admin/audit` | Audit log, newest first |
+
+Any signed-in user:
+| Method & path | Body / notes |
+| --- | --- |
+| `POST /complaints` | `{ orderId?, subject, description }`; the order must be one you were part of; max 5 open |
+| `GET /complaints/mine` | Your reports with replies |
+
 ## Planned (documented as each phase lands)
 
 | Phase | Group | Endpoints |
 | --- | --- | --- |
-| 6 | `/admin` | stats, users, restaurants approve/suspend, riders, categories, promotions, fee config, payments, reports, complaints |

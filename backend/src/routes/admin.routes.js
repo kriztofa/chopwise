@@ -1,0 +1,37 @@
+const router = require('express').Router();
+const c = require('../controllers/admin.controller');
+const validate = require('../middleware/validate');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const v = require('../validators/admin.validators');
+
+const id = { params: v.idParam };
+router.use(requireAuth, requireRole('ADMIN'));
+
+router.get('/stats', c.stats);
+router.get('/users', validate({ query: v.usersQuery }), c.users);
+router.patch('/users/:id/status', validate({ ...id, body: v.userStatus }), c.userStatus);
+router.get('/restaurants', validate({ query: v.approvalQuery }), c.restaurants);
+router.patch('/restaurants/:id/status', validate({ ...id, body: v.approval }), c.restaurantStatus);
+router.get('/riders', validate({ query: v.approvalQuery }), c.riders);
+router.patch('/riders/:id/status', validate({ ...id, body: v.approval }), c.riderStatus);
+router.get('/categories', c.categories);
+router.post('/categories', validate({ body: v.category }), c.createCategory);
+router.patch('/categories/:id', validate({ ...id, body: v.categoryUpdate }), c.updateCategory);
+router.delete('/categories/:id', validate(id), c.deleteCategory);
+router.get('/promotions', validate({ query: v.promotionsQuery }), c.promotions);
+router.post('/promotions', validate({ body: v.promotion }), c.createPromotion);
+router.patch('/promotions/:id', validate({ ...id, body: v.promotionUpdate }), c.updatePromotion);
+router.get('/fees', c.fees);
+router.put('/fees', validate({ body: v.fees }), c.updateFees);
+router.post('/fees/preview', validate({ body: v.feesPreview }), c.previewFees);
+router.get('/orders', validate({ query: v.ordersQuery }), c.orders);
+router.get('/orders/:id', validate(id), c.order);
+router.post('/orders/:id/cancel', validate({ ...id, body: v.cancel }), c.cancelOrder);
+router.get('/payments', validate({ query: v.paymentsQuery }), c.payments);
+router.get('/refunds', validate({ query: v.refundsQuery }), c.refunds);
+router.post('/refunds/:id/retry', validate(id), c.retryRefund);
+router.get('/reports', validate({ query: v.reportQuery }), c.report);
+router.get('/complaints', validate({ query: v.complaintsQuery }), c.complaints);
+router.patch('/complaints/:id', validate({ ...id, body: v.complaintUpdate }), c.updateComplaint);
+router.get('/audit', validate({ query: v.auditQuery }), c.audit);
+module.exports = router;

@@ -9,7 +9,6 @@ import RegisterPage from './pages/auth/RegisterPage';
 import PartnerRestaurantPage from './pages/auth/PartnerRestaurantPage';
 import PartnerRiderPage from './pages/auth/PartnerRiderPage';
 import AccountPage from './pages/account/AccountPage';
-import RoleHomePage from './pages/dashboards/RoleHomePage';
 import RestaurantPage from './pages/RestaurantPage';
 import SearchPage from './pages/SearchPage';
 import CartPage from './pages/CartPage';
@@ -18,6 +17,19 @@ import OrdersPage from './pages/OrdersPage';
 import OrderDetailPage from './pages/OrderDetailPage';
 import PaymentCallbackPage from './pages/payments/PaymentCallbackPage';
 import TestCheckoutPage from './pages/payments/TestCheckoutPage';
+import AdminLayout from './pages/admin/AdminLayout';
+import AdminOverviewPage from './pages/admin/AdminOverviewPage';
+import AdminOrdersPage from './pages/admin/AdminOrdersPage';
+import AdminRestaurantsPage from './pages/admin/AdminRestaurantsPage';
+import AdminRidersPage from './pages/admin/AdminRidersPage';
+import AdminUsersPage from './pages/admin/AdminUsersPage';
+import AdminCategoriesPage from './pages/admin/AdminCategoriesPage';
+import AdminPromotionsPage from './pages/admin/AdminPromotionsPage';
+import AdminFeesPage from './pages/admin/AdminFeesPage';
+import AdminPaymentsPage from './pages/admin/AdminPaymentsPage';
+import AdminReportsPage from './pages/admin/AdminReportsPage';
+import AdminComplaintsPage from './pages/admin/AdminComplaintsPage';
+import AdminActivityPage from './pages/admin/AdminActivityPage';
 import RiderLayout from './pages/rider/RiderLayout';
 import RiderHomePage from './pages/rider/RiderHomePage';
 import RiderDeliveriesPage from './pages/rider/RiderDeliveriesPage';
@@ -75,7 +87,20 @@ export default function App() {
           </Route>
         </Route>
         <Route element={<ProtectedRoute roles={['ADMIN']} />}>
-          <Route path="admin" element={<RoleHomePage role="ADMIN" />} />
+          <Route path="admin" element={<AdminLayout />}>
+            <Route index element={<AdminOverviewPage />} />
+            <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="restaurants" element={<AdminRestaurantsPage />} />
+            <Route path="riders" element={<AdminRidersPage />} />
+            <Route path="users" element={<AdminUsersPage />} />
+            <Route path="categories" element={<AdminCategoriesPage />} />
+            <Route path="promotions" element={<AdminPromotionsPage />} />
+            <Route path="fees" element={<AdminFeesPage />} />
+            <Route path="payments" element={<AdminPaymentsPage />} />
+            <Route path="reports" element={<AdminReportsPage />} />
+            <Route path="complaints" element={<AdminComplaintsPage />} />
+            <Route path="activity" element={<AdminActivityPage />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

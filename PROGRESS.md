@@ -2,7 +2,7 @@
 
 Running record of what's done, what's next and what's outstanding. Updated at the end of every phase.
 
-Last updated: 2026-12-08 (end of Phases 5 and 7)
+Last updated: 2026-12-08 (end of Phase 6)
 
 ## Phase overview
 
@@ -13,10 +13,10 @@ Last updated: 2026-12-08 (end of Phases 5 and 7)
 | 3 | Customer-facing application | ✅ Done |
 | 4 | Restaurant / vendor dashboard | ✅ Done |
 | 5 | Rider application | ✅ Done |
-| 6 | Administrator dashboard | ⏳ Next |
+| 6 | Administrator dashboard | ✅ Done |
 | 7 | Order processing and real-time tracking | ✅ Done |
 | 8 | Payment integration (Paystack) | ✅ Done (brought forward so orders can be tested end to end) |
-| 9 | Testing, security and deployment preparation | Not started |
+| 9 | Testing, security and deployment preparation | ⏳ Next |
 
 ## Completed
 
@@ -97,9 +97,18 @@ Verified in a browser: Ada places an order at Wrap District → test checkout �
 
 Verified in a browser with three accounts at once: Musa goes online (browser GPS) → Ada orders and pays → Wrap District accepts, prepares, marks ready → Musa gets the request, accepts, picks up, starts the trip and moves → Ada's map shows him moving → Musa enters Ada's code → delivered, earnings updated. No console errors. (Map tiles can't load in the build sandbox; they load normally on your machine.)
 
-## Next up (Phase 6)
-- Admin dashboard: platform stats, users, approve/suspend restaurants and riders, categories, promotions, delivery fee settings, payments and refunds, revenue reports, complaints.
-- Then Phase 9: security pass, npm audit, more tests, deployment guide.
+### Phase 6: admin dashboard
+- `/admin` with Overview (live numbers, "needs your attention" list, 14-day chart, latest orders), Orders (filters, search, full detail with timeline, payments, refunds; cancel with automatic refund), Restaurants and Riders (approve, reject or suspend with a reason the owner sees), Users (search, suspend/reactivate; suspension signs the person out everywhere), Categories, Promotions (create codes, switch on/off, usage shown), Fees (versioned, with a live "Try it" calculator), Payments and Refunds (retry failed refunds), Revenue reports (GMV, commission, service fees, delivery margin, rider payouts, refunds; top restaurants), Complaints (review, reply, resolve) and an Activity log.
+- Customers (and vendors/riders) can **Report a problem** on an order; the admin's reply arrives as a notification.
+- Every admin action is recorded in a new `audit_logs` table (migration `admin_audit_log`).
+- Tests: 6 new admin tests (access, approvals with notifications and audit, suspension ends sessions, categories/promotions/versioned fees, complaints, reports). 49 of 49 pass.
+
+Verified in a browser: Ada reports a missing item → admin sees it in Complaints, replies and resolves → Ada gets the reply as a notification; all 12 admin pages load with no console errors; order detail shows the full delivery timeline and payment.
+
+## Next up (Phase 9)
+- Security pass: dependency audit, headers/CORS/rate-limit review, input limits, auth edge cases, secrets handling.
+- More tests where coverage is thin, production build checks, code-splitting the web bundle.
+- Deployment guide (Render or Docker), backups, environment checklist.
 
 ## Outstanding issues / notes
 - **Sample images:** seed data hot-links Unsplash photos. The build sandbox can't reach Unsplash, so they were not visually verified here; the UI falls back to a branded placeholder if one fails. Restaurants will upload their own images in Phase 4.

@@ -179,6 +179,7 @@ model User {
   refreshTokens     RefreshToken[]
   complaintsRaised  Complaint[]          @relation("ComplaintRaisedBy")
   complaintsHandled Complaint[]          @relation("ComplaintResolvedBy")
+  auditLogs         AuditLog[]
   orderEvents       OrderStatusHistory[]
   transactions      Transaction[]
 
@@ -802,4 +803,22 @@ model TestGatewayCharge {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("test_gateway_charges")
+}
+
+/// Who did what in the admin area. Append-only.
+model AuditLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(60) // e.g. restaurant.approve, user.suspend, fees.update
+  entityType String   @map("entity_type") @db.VarChar(40)
+  entityId   String?  @map("entity_id") @db.VarChar(64)
+  summary    String   @db.VarChar(500)
+  data       Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
 }
