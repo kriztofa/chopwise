@@ -193,3 +193,32 @@ test('Socket.IO rejects connections without a valid token and accepts a valid on
   assert.equal(ready.role, 'CUSTOMER');
   good.close();
 });
+
+test('password reset: same answer for unknown emails, one-time link, signs out everywhere', async () => {
+  const mailer = require('../src/lib/mailer');
+  const sent = [];
+  const original = mailer.send;
+  mailer.send = async (m) => { sent.push(m); return { id: 'test' }; };
+  try {
+    const body = customerBody();
+    const reg = await ctx.call('POST', '/auth/register', { body });
+    const unknown = await ctx.call('POST', '/auth/forgot-password', { body: { email: `nobody-${uniq()}@test.chopwise` } });
+    const known = await ctx.call('POST', '/auth/forgot-password', { body: { email: body.email } });
+    assert.equal(unknown.status, 200);
+    assert.deepEqual(unknown.body, known.body, 'no account enumeration');
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal(sent.length, 1);
+    const token = new URL(sent[0].text.match(/https?:\/\/\S+/)[0]).searchParams.get('token');
+
+    assert.equal((await ctx.call('POST', '/auth/reset-password', { body: { token, password: 'short' } })).status, 422);
+    const ok = await ctx.call('POST', '/auth/reset-password', { body: { token, password: 'NewSecret456' } });
+    assert.equal(ok.status, 200);
+    assert.equal((await ctx.call('POST', '/auth/reset-password', { body: { token, password: 'Another789x' } })).status, 400, 'link works once');
+    assert.notEqual((await ctx.call('POST', '/auth/refresh', { cookie: reg.cookie })).status, 200, 'old sessions revoked');
+    assert.equal((await ctx.call('POST', '/auth/login', { body: { email: body.email, password: body.password } })).status, 401);
+    assert.equal((await ctx.call('POST', '/auth/login', { body: { email: body.email, password: 'NewSecret456' } })).status, 200);
+    assert.equal((await ctx.call('POST', '/auth/reset-password', { body: { token: 'x'.repeat(40), password: 'NewSecret456' } })).status, 400);
+  } finally {
+    mailer.send = original;
+  }
+});

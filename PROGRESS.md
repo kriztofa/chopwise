@@ -2,7 +2,7 @@
 
 Running record of what's done, what's next and what's outstanding. Updated at the end of every phase.
 
-Last updated: 2026-12-08 (end of Phase 6)
+Last updated: 2026-12-08 (end of Phase 9: all phases done)
 
 ## Phase overview
 
@@ -16,9 +16,17 @@ Last updated: 2026-12-08 (end of Phase 6)
 | 6 | Administrator dashboard | ✅ Done |
 | 7 | Order processing and real-time tracking | ✅ Done |
 | 8 | Payment integration (Paystack) | ✅ Done (brought forward so orders can be tested end to end) |
-| 9 | Testing, security and deployment preparation | ⏳ Next |
+| 9 | Testing, security and deployment preparation | ✅ Done |
 
 ## Completed
+
+### Phase 9: security, testing and deployment
+- **Password reset by email:** "Forgot password?" on the login page. Tokens are random, stored only as a SHA-256 hash, expire in 30 minutes and work once; using one signs the person out everywhere. The response is the same whether or not the email exists. Emails go through Resend in production (`MAIL_MODE=resend`); in development they are printed in the API console (`MAIL_MODE=log`, refused in production). Migration `password_reset`.
+- **Security pass:** dependency audit (frontend clean; `ws` pinned to a patched version; remaining backend advisories are in the Prisma CLI and nodemon, documented as accepted), oversized request bodies now get 413 instead of 500, refresh cookie SameSite is configurable (`COOKIE_SAMESITE`) and always `Secure` in production, reviewed headers/CORS/rate limits.
+- **Faster web app:** every page except home and login is loaded on demand; the map is its own chunk. Main bundle down to 452 KB.
+- **Deployment:** `docker-compose.yml` (PostgreSQL, API, nginx web with security headers and CSP), Dockerfiles, `.env.docker.example`, and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covering Docker and Render, the environment checklist, Paystack webhook setup, uploads, scaling and backups.
+- Tests: new password-reset test. 50 of 50 pass.
+
 
 ### Phase 1: setup, architecture, database
 - Monorepo with `backend/` (Express 5, Prisma 6, PostgreSQL) and `frontend/` (React 19, Vite, Tailwind 4); root `npm run dev` starts both.
@@ -69,7 +77,7 @@ Verified in a browser: category and open-now filters, dish search, adding while 
 - Menu: sections (add, rename, reorder, delete; dishes move to "More"), dishes with photo upload, price, section, category and an availability switch, search, and soft delete that also clears the dish from carts.
 - Restaurant: pause/resume orders, cover and logo upload, profile and address (with GPS pin), cuisines, prep time, minimum order, and a weekly hours editor with "Copy to all", overnight and 24-hour support.
 - Reports: 7/30/90-day sales, earnings after commission, delivered and cancelled counts, average order, daily and 12-month column charts (each with a table view) and best sellers. Built from real delivered orders only.
-- Uploads: images are checked by their file bytes (JPG/PNG/WebP, 3 MB max), given random names and served from `/uploads`. Production should move them to object storage (Phase 9).
+- Uploads: images are checked by their file bytes (JPG/PNG/WebP, 3 MB max), given random names and served from `/uploads`. Production should keep them on a persistent disk or move them to object storage (see docs/DEPLOYMENT.md).
 - Tests: 7 new integration tests for vendor access, menu CRUD, uploads, order actions and reports. 31 of 31 pass.
 
 Verified in a browser as Ofada Junction: add a dish with a photo, toggle availability, delete it; pause and resume orders; save hours and details; reports charts and tooltips; orders tabs. No console errors.
@@ -105,17 +113,14 @@ Verified in a browser with three accounts at once: Musa goes online (browser GPS
 
 Verified in a browser: Ada reports a missing item → admin sees it in Complaints, replies and resolves → Ada gets the reply as a notification; all 12 admin pages load with no console errors; order detail shows the full delivery timeline and payment.
 
-## Next up (Phase 9)
-- Security pass: dependency audit, headers/CORS/rate-limit review, input limits, auth edge cases, secrets handling.
-- More tests where coverage is thin, production build checks, code-splitting the web bundle.
-- Deployment guide (Render or Docker), backups, environment checklist.
+## Next up
+All 9 phases are done. Suggested before launch: run one real Paystack payment and refund with live keys, set up the Resend sending domain, pick hosting (see docs/DEPLOYMENT.md), and replace the sample images.
 
 ## Outstanding issues / notes
-- **Sample images:** seed data hot-links Unsplash photos. The build sandbox can't reach Unsplash, so they were not visually verified here; the UI falls back to a branded placeholder if one fails. Restaurants will upload their own images in Phase 4.
-- **Password reset by email/SMS** isn't built yet. It needs an email or SMS provider, so I'll add it with notifications in Phase 7 and document it as an integration point.
-- **Rate limits** are stored in memory per server. With more than one API instance they should move to Redis (Phase 9).
+- **Sample images:** seed data hot-links Unsplash photos. The build sandbox can't reach Unsplash, so they were not visually verified here; the UI falls back to a branded placeholder if one fails. Restaurants can upload their own images from their dashboard.
+- **Rate limits** are stored in memory per server. With more than one API instance they should move to Redis (see docs/DEPLOYMENT.md → Scaling).
 - **Distance** uses straight-line (Haversine) km. A routing API can replace it later behind `utils/geo.js`.
 - **Maps:** plan is Leaflet + OpenStreetMap tiles (no key). Production use of OSM tiles has usage limits; a commercial tile provider may be needed at scale.
 - **Paystack:** works with your keys (see README → Payments). Not yet exercised against the live Paystack API from here, because the build sandbox has no Paystack keys; the test gateway covers the same flow. Webhooks need a public URL (tunnel locally).
-- **npm audit** reports a few dependency advisories (6 backend, 3 frontend); review and update in Phase 9.
+- **npm audit:** frontend clean. Backend advisories remain only in the Prisma 6 CLI (fixed by the Prisma 7 major upgrade, planned separately) and nodemon (dev only). See docs/DEPLOYMENT.md → Security notes.
 - **Brand name** "Chopwise" is a working name and easy to change.

@@ -62,6 +62,8 @@ Every successful auth call returns `{ data: { user, accessToken } }` and sets th
 | `POST /auth/login` | – | `{ email, password }`. 401 `Incorrect email or password` (same for unknown email); 403 if suspended |
 | `POST /auth/refresh` | cookie | Rotates the refresh token. Replaying a token that was rotated more than 10 s ago revokes all of the user's sessions |
 | `POST /auth/logout` | cookie | Revokes the refresh token, clears cookie. 204 |
+| `POST /auth/forgot-password` | – | `{ email }`. Always 200 with the same message, whether or not the account exists. Emails a link to `APP_URL/reset-password?token=…` valid for 30 min |
+| `POST /auth/reset-password` | – | `{ token, password }`. 200 with a message. Token works once; all sessions are signed out. 400 if invalid or expired |
 | `GET /auth/me` | bearer | Current user |
 | `GET /me` | bearer | Current user |
 | `PATCH /me` | bearer | `{ firstName?, lastName?, phone?, avatarUrl? }`. Role, email and status cannot be changed here |
@@ -220,8 +222,3 @@ Any signed-in user:
 | --- | --- |
 | `POST /complaints` | `{ orderId?, subject, description }`; the order must be one you were part of; max 5 open |
 | `GET /complaints/mine` | Your reports with replies |
-
-## Planned (documented as each phase lands)
-
-| Phase | Group | Endpoints |
-| --- | --- | --- |

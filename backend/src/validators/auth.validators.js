@@ -75,3 +75,6 @@ exports.notificationsQuery = z.object({
   unread: z.enum(['true', 'false']).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
 });
+
+exports.forgotPassword = z.object({ email });
+exports.resetPassword = z.object({ token: z.string().trim().min(20).max(200), password });

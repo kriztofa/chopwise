@@ -4,8 +4,9 @@ const auth = require('../services/auth.service');
 const COOKIE = 'cw_rt';
 const cookieOptions = () => ({
   httpOnly: true,
-  secure: env.isProd,
-  sameSite: 'lax',
+  // "none" (web app on a different site from the API) only works over HTTPS.
+  secure: env.isProd || env.COOKIE_SAMESITE === 'none',
+  sameSite: env.COOKIE_SAMESITE,
   path: '/api/v1', // sent to /auth/* and /me/password (keeps this device signed in)
   maxAge: env.JWT_REFRESH_TTL_DAYS * 86400000,
 });
@@ -38,4 +39,13 @@ exports.logout = async (req, res) => {
 };
 
 exports.me = async (req, res) => res.json({ data: await auth.getUser(req.user.id) });
+exports.forgotPassword = async (req, res) => {
+  await auth.requestPasswordReset(req.body);
+  res.json({ data: { message: 'If an account uses that email, we’ve sent a link to reset the password.' } });
+};
+exports.resetPassword = async (req, res) => {
+  await auth.resetPassword(req.body);
+  res.clearCookie(COOKIE, { ...cookieOptions(), maxAge: undefined });
+  res.json({ data: { message: 'Password updated. Sign in with your new password.' } });
+};
 exports.COOKIE = COOKIE;

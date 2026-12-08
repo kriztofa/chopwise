@@ -28,6 +28,7 @@ export default function LoginPage() {
         <Alert>{form.error}</Alert>
         <Input label="Email" type="email" autoComplete="email" icon={Mail} placeholder="you@example.com" {...form.bind('email')} />
         <PasswordInput label="Password" autoComplete="current-password" placeholder="Your password" {...form.bind('password')} />
+        <div className="-mt-1 text-right"><Link to="/forgot-password" className="text-sm font-semibold text-brand-600 hover:underline">Forgot password?</Link></div>
         <Button type="submit" size="lg" className="w-full" loading={form.submitting}>Sign in</Button>
       </form>
       <p className="mt-6 text-center text-sm text-ink-500">

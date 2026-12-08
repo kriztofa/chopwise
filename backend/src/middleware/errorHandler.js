@@ -16,6 +16,8 @@ function errorHandler(err, req, res, _next) {
     else if (err.code === 'P2003') error = ApiError.badRequest('Related record does not exist');
   } else if (err?.type === 'entity.parse.failed') {
     error = ApiError.badRequest('Malformed JSON body');
+  } else if (err?.type === 'entity.too.large') {
+    error = new ApiError(413, 'Request body too large');
   }
 
   if (!(error instanceof ApiError)) {

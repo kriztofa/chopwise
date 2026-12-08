@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import Spinner from '../ui/Spinner';
 import { cn } from '../../lib/format';
 
 /** Sidebar shell shared by the vendor, rider and admin areas. */
@@ -22,7 +24,7 @@ export default function DashboardLayout({ title, subtitle, nav, banner }) {
         </aside>
         <div className="min-w-0">
           {banner}
-          <Outlet />
+          <Suspense fallback={<Spinner label="Loading" />}><Outlet /></Suspense>
         </div>
       </div>
     </div>

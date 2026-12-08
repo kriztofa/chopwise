@@ -133,6 +133,45 @@ async function revokeAllSessions(userId, exceptTokenHash) {
   });
 }
 
+// ---------- Password reset ----------
+const RESET_MINUTES = 30;
+
+/**
+ * Email a one-time reset link. Always resolves the same way whether or not the
+ * email exists, and sends in the background, so the response doesn't reveal
+ * which emails have accounts.
+ */
+async function requestPasswordReset({ email }) {
+  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, firstName: true, email: true, status: true } });
+  if (!user || user.status !== 'ACTIVE') return;
+  const recent = await prisma.passwordResetToken.count({ where: { userId: user.id, createdAt: { gte: new Date(Date.now() - 15 * 60_000) } } });
+  if (recent >= 3) return; // quietly cap emails per account
+  const token = newRefreshToken();
+  await prisma.$transaction([
+    prisma.passwordResetToken.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } }),
+    prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000) } }),
+  ]);
+  const link = `${env.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
+  require('../lib/mailer').send({
+    to: user.email,
+    subject: 'Reset your Chopwise password',
+    text: `Hi ${user.firstName},\n\nUse this link to choose a new password. It works once and expires in ${RESET_MINUTES} minutes:\n${link}\n\nIf you didn’t ask for this, ignore this email; your password stays the same.`,
+    html: `<p>Hi ${user.firstName},</p><p>Use this link to choose a new password. It works once and expires in ${RESET_MINUTES} minutes:</p><p><a href="${link}">Reset my password</a></p><p>If you didn’t ask for this, ignore this email; your password stays the same.</p>`,
+  }).catch((e) => console.error('[mail] reset email failed', e.message));
+}
+
+async function resetPassword({ token, password }) {
+  const record = await prisma.passwordResetToken.findUnique({ where: { tokenHash: hashToken(token) } });
+  if (!record || record.usedAt || record.expiresAt < new Date()) {
+    throw new ApiError(400, 'This reset link is invalid or has expired. Request a new one.', { code: 'RESET_TOKEN_INVALID' });
+  }
+  const claimed = await prisma.passwordResetToken.updateMany({ where: { id: record.id, usedAt: null }, data: { usedAt: new Date() } });
+  if (!claimed.count) throw new ApiError(400, 'This reset link has already been used.', { code: 'RESET_TOKEN_INVALID' });
+  await prisma.user.update({ where: { id: record.userId }, data: { passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS) } });
+  await revokeAllSessions(record.userId); // sign out everywhere, including whoever knew the old password
+  await require('./notification.service').notify(record.userId, { type: 'ACCOUNT', title: 'Password changed', body: 'Your password was reset and you were signed out on all devices. If this wasn’t you, contact support.' });
+}
+
 const getUser = (id) => prisma.user.findUnique({ where: { id }, select: publicUserSelect });
 
-module.exports = { registerCustomer, registerVendor, registerRider, login, refresh, logout, revokeAllSessions, getUser, publicUserSelect, BCRYPT_ROUNDS };
+module.exports = { registerCustomer, registerVendor, registerRider, login, refresh, logout, revokeAllSessions, requestPasswordReset, resetPassword, getUser, publicUserSelect, BCRYPT_ROUNDS };

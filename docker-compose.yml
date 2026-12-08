@@ -1,0 +1,47 @@
+# Production-like stack: PostgreSQL + API + web (nginx). See docs/DEPLOYMENT.md.
+#   cp .env.docker.example .env.docker   # then fill in secrets
+#   docker compose --env-file .env.docker up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: chopwise
+      POSTGRES_USER: chopwise
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chopwise -d chopwise"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://chopwise:${POSTGRES_PASSWORD}@db:5432/chopwise?schema=public
+      CLIENT_ORIGINS: ${PUBLIC_URL:?set PUBLIC_URL}
+      APP_URL: ${PUBLIC_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET}
+      PAYMENT_MODE: paystack
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:?set PAYSTACK_SECRET_KEY}
+      PAYSTACK_PUBLIC_KEY: ${PAYSTACK_PUBLIC_KEY:-}
+      PAYSTACK_CALLBACK_URL: ${PUBLIC_URL}/checkout/callback
+      MAIL_MODE: resend
+      RESEND_API_KEY: ${RESEND_API_KEY:?set RESEND_API_KEY}
+      MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM}
+    volumes: [uploads:/app/uploads]
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["${WEB_PORT:-8080}:80"]
+
+volumes:
+  db-data:
+  uploads:

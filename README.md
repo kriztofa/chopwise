@@ -5,7 +5,7 @@ vendors run their kitchens from a dashboard, riders deliver with live tracking, 
 
 **Stack:** React 19 + Vite + Tailwind CSS 4 · Node.js + Express 5 · PostgreSQL + Prisma 6 · JWT · Socket.IO · Paystack
 
-> Status: **8 of 9 phases complete**: customer app, restaurant dashboard, payments, riders with live tracking, and the admin dashboard all work. Phase 9 (security pass and deployment guide) is next. See [PROGRESS.md](PROGRESS.md).
+> Status: **all 9 phases complete**: customer app, restaurant dashboard, payments, riders with live tracking, admin dashboard, password reset, and a deployment setup. See [PROGRESS.md](PROGRESS.md).
 
 ## Repository layout
 
@@ -111,13 +111,14 @@ cd frontend && npm ci && VITE_API_URL=https://api.example.com npm run build   # 
 ```
 
 In production the API refuses to start with `PAYMENT_MODE=test`, and never seed a production database.
-A full deployment guide (Render / Docker) comes in Phase 9.
+For Docker Compose or Render, the environment checklist, Paystack webhooks and backups, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Docs
 
 - [Architecture](docs/ARCHITECTURE.md): system diagram, layering, order lifecycle, real-time rooms
 - [Database](docs/DATABASE.md): tables, relationships, constraints, migrations
-- [API](docs/API.md): endpoints, grows each phase
+- [API](docs/API.md): every endpoint
+- [Deployment](docs/DEPLOYMENT.md): Docker / Render, environment, Paystack webhook, backups
 
 ## Brand
 

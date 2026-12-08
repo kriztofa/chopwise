@@ -16,6 +16,11 @@ const schema = z.object({
   PAYSTACK_SECRET_KEY: z.string().optional().default(''),
   PAYSTACK_PUBLIC_KEY: z.string().optional().default(''),
   PAYSTACK_CALLBACK_URL: z.string().optional().default('http://localhost:5173/checkout/callback'),
+  COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+  MAIL_MODE: z.enum(['log', 'resend']).default('log'),
+  MAIL_FROM: z.string().optional().default('Chopwise <no-reply@example.com>'),
+  RESEND_API_KEY: z.string().optional().default(''),
+  APP_URL: z.string().url().optional(),
   GEOCODER_URL: z.string().optional().default('https://nominatim.openstreetmap.org'),
 });
 
@@ -37,7 +42,17 @@ if (env.NODE_ENV === 'production' && env.PAYMENT_MODE === 'test') {
   process.exit(1);
 }
 
+if (env.MAIL_MODE === 'resend' && !env.RESEND_API_KEY) {
+  console.error('MAIL_MODE=resend requires RESEND_API_KEY');
+  process.exit(1);
+}
+if (env.NODE_ENV === 'production' && env.MAIL_MODE === 'log') {
+  console.error('Refusing to start: MAIL_MODE=log would print password reset links to the logs in production');
+  process.exit(1);
+}
+
 env.clientOrigins = env.CLIENT_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
 env.isProd = env.NODE_ENV === 'production';
+env.appUrl = (env.APP_URL ?? env.clientOrigins[0] ?? 'http://localhost:5173').replace(/\/$/, '');
 
 module.exports = env;
